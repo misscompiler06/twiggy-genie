@@ -361,6 +361,20 @@ function App() {
         }
 
         if (key === 'drinks') {
+          const isDessert = (
+            name.includes('brownie') ||
+            name.includes('cake') ||
+            name.includes('pastry') ||
+            name.includes('sweet') ||
+            name.includes('dessert') ||
+            name.includes('gulab jamun') ||
+            name.includes('rasmalai') ||
+            name.includes('custard') ||
+            name.includes('chikki')
+          );
+
+          if (isDessert) return false;
+
           return (
             name.includes('juice') ||
             name.includes('shake') ||

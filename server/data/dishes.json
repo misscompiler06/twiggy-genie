@@ -443,7 +443,7 @@
         "price":  143,
         "prep_minutes":  25,
         "rating":  3.9,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D0106",
@@ -675,7 +675,7 @@
         "price":  143,
         "prep_minutes":  30,
         "rating":  4.3,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D0181",
@@ -784,21 +784,6 @@
         "prep_minutes":  18,
         "rating":  4.6,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Aloo%20gobi%20paratha%20-%20Massachusetts.jpg?width=900"
-    },
-    {
-        "id":  "D0207",
-        "restaurant_id":  "R009",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  272,
-        "prep_minutes":  20,
-        "rating":  3.9,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D0209",
@@ -1136,7 +1121,7 @@
         "price":  136,
         "prep_minutes":  12,
         "rating":  4.4,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D0302",
@@ -1441,21 +1426,6 @@
         "prep_minutes":  20,
         "rating":  3.5,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Chole%20bhature%20delhi.jpg?width=900"
-    },
-    {
-        "id":  "D0403",
-        "restaurant_id":  "R017",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  4,
-        "allergens":  [
-
-                      ],
-        "price":  343,
-        "prep_minutes":  30,
-        "rating":  4.3,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D0404",
@@ -1838,7 +1808,7 @@
         "price":  138,
         "prep_minutes":  18,
         "rating":  4.6,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D0503",
@@ -2192,21 +2162,6 @@
         "prep_minutes":  10,
         "rating":  3.4,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Chole%20bhature%20delhi.jpg?width=900"
-    },
-    {
-        "id":  "D0610",
-        "restaurant_id":  "R025",
-        "name":  "Rogan Josh (Combo)",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  272,
-        "prep_minutes":  15,
-        "rating":  4.0,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D0615",
@@ -2851,21 +2806,6 @@
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Butter%20Naan%20With%20Paneer%20Butter%20Masala.jpg?width=900"
     },
     {
-        "id":  "D0803",
-        "restaurant_id":  "R033",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  184,
-        "prep_minutes":  15,
-        "rating":  3.2,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
-    },
-    {
         "id":  "D0804",
         "restaurant_id":  "R033",
         "name":  "Chole Bhature",
@@ -3248,7 +3188,7 @@
         "price":  136,
         "prep_minutes":  10,
         "rating":  3.5,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D0903",
@@ -3540,21 +3480,6 @@
         "prep_minutes":  20,
         "rating":  4.9,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Jeera%20rice.jpg?width=900"
-    },
-    {
-        "id":  "D1002",
-        "restaurant_id":  "R041",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  2,
-        "allergens":  [
-
-                      ],
-        "price":  228,
-        "prep_minutes":  10,
-        "rating":  4.1,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D1003",
@@ -3860,21 +3785,6 @@
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Chole%20bhature%20delhi.jpg?width=900"
     },
     {
-        "id":  "D1069",
-        "restaurant_id":  "R043",
-        "name":  "Rogan Josh (Regular)",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  343,
-        "prep_minutes":  30,
-        "rating":  4.0,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
-    },
-    {
         "id":  "D1076",
         "restaurant_id":  "R044",
         "name":  "Veg Dum Biryani",
@@ -3964,7 +3874,7 @@
         "price":  204,
         "prep_minutes":  15,
         "rating":  4.6,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D1103",
@@ -4349,21 +4259,6 @@
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Dal%20Makhani%20along%20with%20Naan.jpg?width=900"
     },
     {
-        "id":  "D1208",
-        "restaurant_id":  "R049",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  184,
-        "prep_minutes":  20,
-        "rating":  3.5,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
-    },
-    {
         "id":  "D1224",
         "restaurant_id":  "R049",
         "name":  "Aloo Paratha (Large)",
@@ -4424,7 +4319,7 @@
         "price":  204,
         "prep_minutes":  18,
         "rating":  4.9,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D1231",
@@ -4721,7 +4616,7 @@
         "price":  204,
         "prep_minutes":  18,
         "rating":  3.5,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D1315",
@@ -5365,7 +5260,7 @@
         "price":  171,
         "prep_minutes":  15,
         "rating":  3.2,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D1512",
@@ -5732,21 +5627,6 @@
         "prep_minutes":  12,
         "rating":  3.3,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kadai%20paneer%20with%20garlic%20naan.jpg?width=900"
-    },
-    {
-        "id":  "D1607",
-        "restaurant_id":  "R065",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  228,
-        "prep_minutes":  20,
-        "rating":  4.8,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D1613",
@@ -6148,7 +6028,7 @@
         "price":  171,
         "prep_minutes":  20,
         "rating":  3.2,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D1726",
@@ -6406,21 +6286,6 @@
         "prep_minutes":  25,
         "rating":  3.5,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Aloo%20gobi%20paratha%20-%20Massachusetts.jpg?width=900"
-    },
-    {
-        "id":  "D1802",
-        "restaurant_id":  "R073",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  272,
-        "prep_minutes":  20,
-        "rating":  4.8,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D1804",
@@ -6850,7 +6715,7 @@
         "price":  114,
         "prep_minutes":  12,
         "rating":  3.8,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D1908",
@@ -6912,21 +6777,6 @@
         "prep_minutes":  20,
         "rating":  3.5,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Dal%20Makhani%20along%20with%20Naan.jpg?width=900"
-    },
-    {
-        "id":  "D1929",
-        "restaurant_id":  "R078",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  2,
-        "allergens":  [
-
-                      ],
-        "price":  277,
-        "prep_minutes":  12,
-        "rating":  3.3,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D1931",
@@ -7248,21 +7098,6 @@
         "prep_minutes":  30,
         "rating":  3.0,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Butter%20Naan%20With%20Paneer%20Butter%20Masala.jpg?width=900"
-    },
-    {
-        "id":  "D2016",
-        "restaurant_id":  "R081",
-        "name":  "Rogan Josh (Large)",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  4,
-        "allergens":  [
-
-                      ],
-        "price":  272,
-        "prep_minutes":  30,
-        "rating":  3.3,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D2026",
@@ -7862,21 +7697,6 @@
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Assamese%20Veg%20Thali.jpg?width=900"
     },
     {
-        "id":  "D2201",
-        "restaurant_id":  "R089",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  341,
-        "prep_minutes":  30,
-        "rating":  3.8,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
-    },
-    {
         "id":  "D2202",
         "restaurant_id":  "R089",
         "name":  "Dal Makhani",
@@ -8340,7 +8160,7 @@
         "price":  92,
         "prep_minutes":  12,
         "rating":  3.2,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D2307",
@@ -8693,21 +8513,6 @@
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Jeera%20rice.jpg?width=900"
     },
     {
-        "id":  "D2419",
-        "restaurant_id":  "R097",
-        "name":  "Rogan Josh (Combo)",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  4,
-        "allergens":  [
-
-                      ],
-        "price":  228,
-        "prep_minutes":  18,
-        "rating":  3.3,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
-    },
-    {
         "id":  "D2426",
         "restaurant_id":  "R098",
         "name":  "Mysore Masala Dosa",
@@ -8994,7 +8799,7 @@
         "price":  115,
         "prep_minutes":  20,
         "rating":  4.3,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D2504",
@@ -9256,21 +9061,6 @@
         "prep_minutes":  10,
         "rating":  3.6,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Ilish%20Bhaat.jpg?width=900"
-    },
-    {
-        "id":  "D2601",
-        "restaurant_id":  "R105",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  2,
-        "allergens":  [
-
-                      ],
-        "price":  228,
-        "prep_minutes":  20,
-        "rating":  4.0,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D2602",
@@ -9700,7 +9490,7 @@
         "price":  115,
         "prep_minutes":  10,
         "rating":  3.0,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D2710",
@@ -9977,21 +9767,6 @@
         "prep_minutes":  30,
         "rating":  4.5,
         "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Dal%20Makhani%20along%20with%20Naan.jpg?width=900"
-    },
-    {
-        "id":  "D2804",
-        "restaurant_id":  "R113",
-        "name":  "Rogan Josh",
-        "veg_type":  "nonveg",
-        "jain_friendly":  false,
-        "spice_level":  3,
-        "allergens":  [
-
-                      ],
-        "price":  343,
-        "prep_minutes":  20,
-        "rating":  3.2,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Rogan%20Josh%2C%20Newent%20-%20geograph.org.uk%20-%204777714.jpg?width=900"
     },
     {
         "id":  "D2805",
@@ -10390,7 +10165,7 @@
         "price":  143,
         "prep_minutes":  18,
         "rating":  3.5,
-        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fleurs%20rue%20Dabeli%20Yopougon%2044.jpg?width=900"
+        "image":  "https://commons.wikimedia.org/wiki/Special:Redirect/file/Kutchi%20Dabeli.jpg?width=900"
     },
     {
         "id":  "D2906",
