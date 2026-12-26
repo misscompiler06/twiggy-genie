@@ -1,0 +1,40 @@
+# Secrets & environment
+.env
+.env.*
+server/.env
+server/JWT_SECRET*
+!.env.example
+
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+web/node_modules/
+
+# Build output
+dist/
+client/dist/
+web/dist/
+
+# Runtime / user data (never commit)
+server/users/
+server/data/carts.json
+server/data/orders.json
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/*.sqlite
+server/data/*.sqlite-wal
+server/data/*.sqlite-shm
+
+# Backups & logs
+backup/
+*.backup
+*-backup.*
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Eval transcripts (keep results.md tracked if desired)
+evals/transcripts/

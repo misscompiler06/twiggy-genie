@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import type { Diet, User } from '../types';
+import { apiRequest, setToken } from '../lib/api';
+import { SUPPORTED_ALLERGENS, SUPPORTED_CITIES, SUPPORTED_DIETS } from '../lib/safety';
+
+type AuthModalProps = {
+  initialMode?: 'login' | 'signup';
+  reason?: string;
+  onClose: () => void;
+  onAuthenticated: (user: User) => void;
+};
+
+export function AuthModal({
+  initialMode = 'login',
+  reason,
+  onClose,
+  onAuthenticated
+}: AuthModalProps) {
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [city, setCity] = useState('Bengaluru');
+  const [diet, setDiet] = useState<Diet>('veg');
+  const [budget, setBudget] = useState('500');
+  const [allergens, setAllergens] = useState<string[]>([]);
+
+  function toggleAllergen(a: string) {
+    setAllergens(prev => (prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a]));
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const payload =
+        mode === 'login'
+          ? { email, password }
+          : { name, email, password, city, diet, allergens, budget: Number(budget) };
+
+      const data = await apiRequest<{ token: string; user: User }>(
+        `/api/auth/${mode}`,
+        { method: 'POST', body: JSON.stringify(payload) },
+        { auth: false }
+      );
+      setToken(data.token);
+      onAuthenticated(data.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={onClose}>
+      <div className="modal-dialog" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <h2 id="auth-title">{mode === 'login' ? 'Welcome back' : 'Create account'}</h2>
+          <button type="button" className="nav-link" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+
+        {reason && (
+          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-body)' }}>{reason}</p>
+        )}
+
+        <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+          <button
+            type="button"
+            className={`btn-subtle${mode === 'login' ? ' active' : ''}`}
+            style={{ flex: 1 }}
+            onClick={() => { setMode('login'); setError(''); }}
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            className={`btn-subtle${mode === 'signup' ? ' active' : ''}`}
+            style={{ flex: 1 }}
+            onClick={() => { setMode('signup'); setError(''); }}
+          >
+            Sign up
+          </button>
+        </div>
+
+        {error && <div className="error-box" role="alert">{error}</div>}
+
+        <form onSubmit={handleSubmit}>
+          {mode === 'signup' && (
+            <div className="form-field">
+              <label htmlFor="auth-name">Name</label>
+              <input id="auth-name" required value={name} onChange={e => setName(e.target.value)} placeholder="Your name" />
+            </div>
+          )}
+
+          <div className="form-field">
+            <label htmlFor="auth-email">Email</label>
+            <input id="auth-email" required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="auth-password">Password</label>
+            <input id="auth-password" required type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" />
+          </div>
+
+          {mode === 'signup' && (
+            <>
+              <div className="form-row">
+                <div className="form-field">
+                  <label htmlFor="auth-city">City</label>
+                  <select id="auth-city" value={city} onChange={e => setCity(e.target.value)}>
+                    {SUPPORTED_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="auth-diet">Diet</label>
+                  <select id="auth-diet" value={diet} onChange={e => setDiet(e.target.value as Diet)}>
+                    {SUPPORTED_DIETS.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="auth-budget">Default budget (₹)</label>
+                <input id="auth-budget" type="number" min={1} max={100000} value={budget} onChange={e => setBudget(e.target.value)} />
+              </div>
+
+              <div className="form-field">
+                <label>Allergens to block</label>
+                <div className="chip-select">
+                  {SUPPORTED_ALLERGENS.map(a => (
+                    <button
+                      type="button"
+                      key={a}
+                      className={`chip-btn${allergens.includes(a) ? ' selected' : ''}`}
+                      onClick={() => toggleAllergen(a)}
+                      aria-pressed={allergens.includes(a)}
+                    >
+                      {a.replace('_', ' ')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          <button type="submit" className="btn-accent" style={{ width: '100%', marginTop: 8 }} disabled={busy}>
+            {busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create account'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
