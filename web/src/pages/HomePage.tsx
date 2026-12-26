@@ -26,7 +26,7 @@ const CATEGORIES = [
   { id: 'Biryani', label: 'Biryani' },
   { id: 'Pizza', label: 'Pizza' },
   { id: 'Burger', label: 'Burger' },
-  { id: 'Fast Food', label: 'Fast Food' },
+  { id: 'Fast Food', label: 'Combo' },
   { id: 'South Indian', label: 'South Indian' },
   { id: 'Chinese', label: 'Chinese' },
   { id: 'Desserts', label: 'Desserts' },
@@ -615,7 +615,7 @@ export function HomePage({
                     <div className="section-head" style={{ marginBottom: 12 }}>
                       <div>
                         <span className="eyebrow" style={{ marginBottom: 4 }}>Ready-made combos</span>
-                        <h3 className="section-title" style={{ fontSize: 19 }}>Fast Food Combos</h3>
+                        <h3 className="section-title" style={{ fontSize: 19 }}>Combos</h3>
                       </div>
                     </div>
                     <div className="budget-row">
@@ -682,41 +682,6 @@ export function HomePage({
             All restaurants →
           </button>
         </div>
-
-        {category === 'Fast Food' && !loading && (
-          <div className="combo-section">
-            <ComboBuilder
-              dishes={cityDishes}
-              restaurants={restaurants}
-              user={user}
-              onAddCombo={onAddCombo}
-            />
-
-            {fastFoodCombos.length > 0 && (
-              <div style={{ marginBottom: 22 }}>
-                <div className="section-head" style={{ marginBottom: 12 }}>
-                  <div>
-                    <span className="eyebrow" style={{ marginBottom: 4 }}>Ready-made combos</span>
-                    <h3 className="section-title" style={{ fontSize: 19 }}>Fast Food Combos</h3>
-                  </div>
-                </div>
-                <div className="budget-row">
-                  {fastFoodCombos.map(dish => (
-                    <DishCard
-                      key={dish.id}
-                      dish={dish}
-                      restaurant={restById.get(dish.restaurant_id)}
-                      user={user}
-                      compact
-                      onAdd={onAddDish}
-                      onOpenRestaurant={onOpenRestaurantMenu}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
         {loading ? (
           <div className="editorial-grid">
