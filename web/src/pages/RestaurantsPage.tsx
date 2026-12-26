@@ -37,6 +37,7 @@ export function RestaurantsPage({
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
 
   const [menuDishes, setMenuDishes] = useState<Dish[]>([]);
   const [menuLoading, setMenuLoading] = useState(false);
@@ -89,7 +90,7 @@ export function RestaurantsPage({
     return () => {
       active = false;
     };
-  }, [city, cuisine, minRating, maxEta, openNow, vegMode, maxPrice]);
+  }, [city, cuisine, minRating, maxEta, openNow, vegMode, maxPrice, retryTick]);
 
   // Fetch menu when a restaurant is selected
   useEffect(() => {
@@ -416,7 +417,14 @@ export function RestaurantsPage({
         </div>
       )}
 
-      {error && <div className="error-box" role="alert">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <span>{error}</span>
+          <button type="button" className="btn-subtle" onClick={() => setRetryTick(t => t + 1)}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Restaurant Cards */}
       {loading ? (
@@ -425,7 +433,7 @@ export function RestaurantsPage({
             <div key={i} className="skeleton" style={{ height: 170 }} />
           ))}
         </div>
-      ) : sortedRestaurants.length === 0 ? (
+      ) : error ? null : sortedRestaurants.length === 0 ? (
         <div className="empty-box">
           <h3>No restaurants match your filters</h3>
           <p>Try raising your ₹{maxPrice} budget or turning off Open now / Veg mode.</p>
