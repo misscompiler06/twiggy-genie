@@ -4,6 +4,7 @@ import { apiRequest, getToken, setToken, setUnauthorizedHandler } from './lib/ap
 import { Shell } from './components/Shell';
 import { AuthModal } from './components/AuthModal';
 import { CartDrawer } from './components/CartDrawer';
+import { CustomCursor } from './components/CustomCursor';
 import { HomePage } from './pages/HomePage';
 import { RestaurantsPage } from './pages/RestaurantsPage';
 
@@ -72,6 +73,33 @@ export default function App() {
         setUser(null);
       });
   }, []);
+
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      targets.forEach(el => el.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
+    );
+
+    targets.forEach(el => {
+      if (!el.classList.contains('is-visible')) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [route, catalogLoading]);
 
   function handleAskGenie(prompt: string) {
     if (!user) {
@@ -149,7 +177,9 @@ export default function App() {
   const cartCount = cart.items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
-    <Shell
+    <>
+      <CustomCursor />
+      <Shell
       route={route}
       user={user}
       cartCount={cartCount}
@@ -220,6 +250,13 @@ export default function App() {
         </section>
       )}
 
+      {toast && (
+        <div className="toast-bar" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+    </Shell>
+
       {authOpen && (
         <AuthModal
           reason={authReason}
@@ -256,12 +293,6 @@ export default function App() {
           setAuthOpen(true);
         }}
       />
-
-      {toast && (
-        <div className="toast-bar" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
-    </Shell>
+    </>
   );
 }

@@ -22,15 +22,15 @@ const HERO_FALLBACK_PHOTO =
   'https://commons.wikimedia.org/wiki/Special:Redirect/file/Butter%20Naan%20With%20Paneer%20Butter%20Masala.jpg?width=900';
 
 const CATEGORIES = [
-  { id: 'All', label: 'All', emoji: '🍽️' },
-  { id: 'Biryani', label: 'Biryani', emoji: '🍛' },
-  { id: 'Pizza', label: 'Pizza', emoji: '🍕' },
-  { id: 'Burger', label: 'Burger', emoji: '🍔' },
-  { id: 'Fast Food', label: 'Fast Food', emoji: '🍟' },
-  { id: 'South Indian', label: 'South Indian', emoji: '🥘' },
-  { id: 'Chinese', label: 'Chinese', emoji: '🥡' },
-  { id: 'Desserts', label: 'Desserts', emoji: '🍰' },
-  { id: 'Drinks', label: 'Drinks', emoji: '🥤' }
+  { id: 'All', label: 'All' },
+  { id: 'Biryani', label: 'Biryani' },
+  { id: 'Pizza', label: 'Pizza' },
+  { id: 'Burger', label: 'Burger' },
+  { id: 'Fast Food', label: 'Fast Food' },
+  { id: 'South Indian', label: 'South Indian' },
+  { id: 'Chinese', label: 'Chinese' },
+  { id: 'Desserts', label: 'Desserts' },
+  { id: 'Drinks', label: 'Drinks' }
 ];
 
 function matchesCategory(dish: Dish, rest: Restaurant | undefined, catId: string): boolean {
@@ -209,8 +209,7 @@ export function HomePage({
       return [];
     }
   });
-  const [heroSrcIdx, setHeroSrcIdx] = useState(0);
-  const heroSources = ['/images/hero.jpg', '/images/hero.png', HERO_FALLBACK_PHOTO];
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const resultsRef = useRef<HTMLElement>(null);
 
   // Category & quick filter bar state
@@ -369,45 +368,41 @@ export function HomePage({
   return (
     <>
       {/* Hero */}
-      <section className="hero">
+      <section className="hero reveal is-visible">
         <div>
-          <span className="eyebrow">Your personal AI food companion</span>
+          <span className="eyebrow">Order smarter</span>
           <h1 className="hero-heading">
             Cravings, meet
             <br />
             <span className="accent-word">intelligence.</span>
           </h1>
           <p className="hero-copy">
-            Discover delicious food, explore restaurants, and let your AI Genie
-            find the perfect meal for you.
+            Search local menus, check allergens automatically, and order in a few taps.
           </p>
 
           <form className="ask-box" onSubmit={handleSubmit}>
             <input
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
-              placeholder="What would you like to eat today?"
-              aria-label="Ask Genie what you would like to eat"
+              placeholder="Search dish or restaurant…"
+              aria-label="Search dishes or ask Genie"
             />
             <button type="submit" className="btn-accent">
-              Ask Genie →
+              Search →
             </button>
           </form>
 
           <p className="hero-note">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#e89a56" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z" />
-            </svg>
-            <span>Free soft drink (up to ₹100) on your first order · Unlocks New Year coupons</span>
+            <span>Free soft drink (up to ₹100) on your first order. New Year coupons unlock after checkout.</span>
           </p>
         </div>
 
         <div className="hero-visual">
-          {heroSrcIdx < heroSources.length ? (
+          {!heroImgFailed ? (
             <img
-              src={heroSources[heroSrcIdx]}
+              src={HERO_FALLBACK_PHOTO}
               alt="Fresh butter naan with paneer butter masala"
-              onError={() => setHeroSrcIdx(i => i + 1)}
+              onError={() => setHeroImgFailed(true)}
             />
           ) : (
             <div className="dark-placeholder" role="img" aria-label="Curated hero food showcase">
@@ -418,12 +413,12 @@ export function HomePage({
               </svg>
             </div>
           )}
-          <div className="hero-caption">A taste of something special</div>
+          <div className="hero-caption">Fresh from local kitchens</div>
         </div>
       </section>
 
       {/* Explore by category & Search results */}
-      <section ref={resultsRef} className="section-block" aria-labelledby="category-heading">
+      <section ref={resultsRef} className="section-block reveal" aria-labelledby="category-heading">
         {recentSearches.length > 0 && (
           <div className="recent-bar">
             <span className="recent-label">Recent:</span>
@@ -555,7 +550,6 @@ export function HomePage({
                   className={`category-pill${category === cat.id ? ' active' : ''}`}
                   onClick={() => setCategory(cat.id)}
                 >
-                  <span aria-hidden="true">{cat.emoji}</span>
                   <span>{cat.label}</span>
                 </button>
               ))}
@@ -608,7 +602,7 @@ export function HomePage({
             </div>
 
             {category === 'Fast Food' && !loading && (
-              <div className="combo-section">
+              <div key="fast-food-combos" className="combo-section tab-panel-anim">
                 <ComboBuilder
                   dishes={cityDishes}
                   restaurants={restaurants}
@@ -653,7 +647,7 @@ export function HomePage({
                 No dishes match this category and filter combination.
               </div>
             ) : (
-              <div className="budget-row">
+              <div key={`${category}-${foodType}-${jainOnly}-${priceCap}-${sortBy}`} className="budget-row tab-panel-anim">
                 {browsedDishes.map(dish => (
                   <DishCard
                     key={dish.id}
@@ -672,7 +666,7 @@ export function HomePage({
       </section>
 
       {/* Explore the menu — clean 2-column editorial grid */}
-      <section className="section-block no-border" aria-labelledby="explore-heading">
+      <section className="section-block no-border reveal" aria-labelledby="explore-heading">
         <div className="section-head">
           <div>
             <span className="eyebrow">Explore the menu</span>

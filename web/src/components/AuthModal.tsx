@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Diet, User } from '../types';
 import { apiRequest, setToken } from '../lib/api';
@@ -29,6 +29,22 @@ export function AuthModal({
   const [diet, setDiet] = useState<Diet>('veg');
   const [budget, setBudget] = useState('500');
   const [allergens, setAllergens] = useState<string[]>([]);
+
+  const [closing, setClosing] = useState(false);
+
+  function requestClose() {
+    if (closing) return;
+    setClosing(true);
+    window.setTimeout(onClose, 180);
+  }
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [closing]);
 
   function toggleAllergen(a: string) {
     setAllergens(prev => (prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a]));
@@ -65,11 +81,17 @@ export function AuthModal({
   }
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={onClose}>
-      <div className="modal-dialog" onClick={e => e.stopPropagation()}>
+    <div
+      className={`modal-overlay ${closing ? 'is-closing' : 'is-open'}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-title"
+      onClick={requestClose}
+    >
+      <div className={`modal-dialog ${closing ? 'is-closing' : 'is-open'}`} onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2 id="auth-title">{mode === 'login' ? 'Welcome back' : 'Create account'}</h2>
-          <button type="button" className="nav-link" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="nav-link" onClick={requestClose} aria-label="Close">✕</button>
         </div>
 
         {reason && (

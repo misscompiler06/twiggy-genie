@@ -938,6 +938,8 @@ button, input, select, textarea {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
   background: rgba(8, 8, 8, 0.72);
   backdrop-filter: blur(4px);
   display: grid;
@@ -1597,4 +1599,450 @@ button, input, select, textarea {
   padding-bottom: 12px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--border);
+}
+
+/* ==========================================
+   Motion, Cursor, Scroll & Responsive Polish
+   ========================================== */
+
+html, body {
+  overflow-x: clip;
+}
+
+/* Scroll progress hairline */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  z-index: 150;
+  pointer-events: none;
+}
+
+/* Subtle custom cursor (desktop mouse only) */
+.cursor-ring,
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease, width 0.22s ease, height 0.22s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.cursor-ring {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(232, 154, 86, 0.55);
+  background: transparent;
+}
+
+.cursor-ring.is-visible {
+  opacity: 1;
+}
+
+.cursor-ring.is-hover {
+  width: 46px;
+  height: 46px;
+  border-color: var(--accent);
+  background: rgba(232, 154, 86, 0.08);
+}
+
+.cursor-ring.is-pressed {
+  width: 24px;
+  height: 24px;
+  background: rgba(232, 154, 86, 0.16);
+}
+
+.cursor-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cursor-dot.is-visible {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+  .cursor-ring,
+  .cursor-dot {
+    display: none !important;
+  }
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Route & tab panel transitions */
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.route-stage {
+  animation: panelEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-panel-anim {
+  animation: panelEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Nav active underline indicator */
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 8px;
+  height: 1.5px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link.active::after,
+.nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Cart button & count badge */
+.nav-cart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+}
+
+.cart-count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #141414;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Dropdown open / close animation */
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes menuOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.user-menu.is-open {
+  animation: menuIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top right;
+}
+
+.user-menu.is-closing {
+  animation: menuOut 0.16s ease forwards;
+  transform-origin: top right;
+  pointer-events: none;
+}
+
+/* Modal & Backdrop open / close */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.modal-overlay.is-open {
+  animation: fadeIn 0.2s ease both;
+}
+
+.modal-overlay.is-closing {
+  animation: fadeOut 0.2s ease forwards;
+  pointer-events: none;
+}
+
+.modal-dialog.is-open {
+  animation: modalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-dialog.is-closing {
+  animation: modalOut 0.18s ease forwards;
+}
+
+/* Cart drawer slide open / close (desktop right drawer) */
+.drawer-handle {
+  display: none;
+}
+
+.cart-drawer {
+  transform: translateX(100%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cart-drawer.is-open {
+  transform: translateX(0);
+}
+
+.cart-drawer.is-closing {
+  transform: translateX(100%);
+}
+
+/* Toast entrance */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.toast-bar {
+  animation: toastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+/* Horizontal fade & clean scrollbar for category strip */
+.category-strip {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.category-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Phone & tablet refinements */
+@media (max-width: 768px) {
+  .site-shell {
+    padding: 0 18px;
+  }
+
+  .hero {
+    padding: 32px 0 36px;
+    gap: 24px;
+  }
+
+  .hero-heading {
+    font-size: 32px;
+  }
+
+  .hero-visual {
+    aspect-ratio: 16 / 10;
+    max-width: 100%;
+  }
+
+  .section-block {
+    padding: 32px 0;
+  }
+
+  .section-title {
+    font-size: 21px;
+  }
+
+  .budget-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dish-body {
+    padding: 10px;
+  }
+
+  .dish-name {
+    font-size: 12.5px;
+  }
+
+  .btn-add {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  /* Bottom sheet cart drawer on phones */
+  .drawer-overlay {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .cart-drawer {
+    width: 100vw;
+    height: auto;
+    max-height: 86dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    padding: 10px 16px 20px;
+    transform: translateY(100%);
+  }
+
+  .cart-drawer.is-open {
+    transform: translateY(0);
+  }
+
+  .cart-drawer.is-closing {
+    transform: translateY(100%);
+  }
+
+  .drawer-handle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 2px auto 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-frame {
+    padding: 0;
+  }
+
+  .site-shell {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    padding: 0 14px;
+  }
+
+  .top-nav {
+    padding: 12px 0 6px;
+    gap: 8px;
+  }
+
+  .wordmark {
+    font-size: 20px;
+  }
+
+  .btn-outline-login,
+  .nav-cart-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+
+  .nav-center {
+    gap: 16px;
+    padding-top: 6px;
+  }
+
+  .nav-link {
+    min-height: 40px;
+    font-size: 13px;
+  }
+
+  .ask-box {
+    flex-direction: row;
+    padding: 4px 4px 4px 12px;
+  }
+
+  .ask-box input {
+    font-size: 13px;
+    min-height: 42px;
+  }
+
+  .ask-box .btn-accent {
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+
+  .category-filter-row select {
+    flex: 1 1 calc(50% - 6px);
+    min-height: 40px;
+  }
+
+  .search-rest-group {
+    padding: 12px;
+  }
+
+  .footer-grid {
+    gap: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .scroll-progress,
+  .cursor-ring,
+  .cursor-dot {
+    display: none !important;
+  }
+  .cart-drawer {
+    transition: none !important;
+  }
 }

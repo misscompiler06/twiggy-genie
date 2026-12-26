@@ -24,7 +24,19 @@ export function Shell({
   children
 }: ShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (menuOpen) {
+      setMenuMounted(true);
+      return;
+    }
+    if (!menuMounted) return;
+    const id = window.setTimeout(() => setMenuMounted(false), 180);
+    return () => window.clearTimeout(id);
+  }, [menuOpen, menuMounted]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -32,12 +44,37 @@ export function Shell({
         setMenuOpen(false);
       }
     }
-    if (menuOpen) document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    if (menuOpen) {
+      document.addEventListener('mousedown', handleOutside);
+      document.addEventListener('keydown', handleEsc);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
   }, [menuOpen]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      setScrollProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [route]);
 
   return (
     <div className="page-frame">
+      <div
+        className="scroll-progress"
+        style={{ transform: `scaleX(${scrollProgress})` }}
+        aria-hidden="true"
+      />
       <div className="site-shell">
         <header className="top-nav">
           <button
@@ -76,11 +113,12 @@ export function Shell({
           <div className="nav-right" ref={menuRef}>
             <button
               type="button"
-              className="btn-subtle"
+              className="btn-subtle nav-cart-btn"
               onClick={onOpenCart}
               aria-label={`Open cart with ${cartCount} items`}
             >
-              Cart{cartCount > 0 ? ` (${cartCount})` : ''}
+              <span>Cart</span>
+              {cartCount > 0 && <span className="cart-count-badge">{cartCount}</span>}
             </button>
 
             {user ? (
@@ -93,10 +131,12 @@ export function Shell({
                   aria-haspopup="menu"
                 >
                   {user.name.split(' ')[0]}
-                  {cartCount > 0 ? ` · ${cartCount}` : ''}
                 </button>
-                {menuOpen && (
-                  <div className="user-menu" role="menu">
+                {menuMounted && (
+                  <div
+                    className={`user-menu ${menuOpen ? 'is-open' : 'is-closing'}`}
+                    role="menu"
+                  >
                     <div className="user-menu-head">
                       <div className="user-menu-name">{user.name}</div>
                       <div className="user-menu-meta">
@@ -123,9 +163,11 @@ export function Shell({
           </div>
         </header>
 
-        <main>{children}</main>
+        <main key={route} className="route-stage">
+          {children}
+        </main>
 
-        <footer className="site-footer">
+        <footer className="site-footer reveal">
           <div className="footer-grid">
             <div>
               <button
@@ -137,14 +179,11 @@ export function Shell({
                 twiggy<span className="wordmark-dot">.</span>
               </button>
               <p className="footer-brand-copy">
-                Quiet, thoughtful food ordering with diet, allergen, and price checks enforced
-                before every order leaves the cart.
+                Order from local restaurants with diet, allergen, and price checks enforced
+                before every checkout.
               </p>
               <div className="footer-fee-note">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e89a56" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                <span>Food price + ₹30 delivery. Nothing else.</span>
+                <span>Food price + ₹30 delivery. No hidden fees.</span>
               </div>
             </div>
 
@@ -153,7 +192,7 @@ export function Shell({
               <ul>
                 <li><button type="button" onClick={() => onNavigate('home')}>Home</button></li>
                 <li><button type="button" onClick={() => onNavigate('restaurants')}>Restaurants</button></li>
-                <li><button type="button" onClick={() => onNavigate('chat')}>Ask Genie</button></li>
+                <li><button type="button" onClick={() => onNavigate('chat')}>Genie</button></li>
                 <li><button type="button" onClick={() => onNavigate('about')}>About</button></li>
               </ul>
             </div>
@@ -167,8 +206,8 @@ export function Shell({
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => (user ? onNavigate('chat') : onOpenAuth())}>
-                    Genie History
+                  <button type="button" onClick={onOpenCart}>
+                    Cart{cartCount > 0 ? ` (${cartCount})` : ''}
                   </button>
                 </li>
                 <li>
@@ -180,18 +219,18 @@ export function Shell({
             </div>
 
             <div className="footer-col">
-              <h4>Safety Promise</h4>
+              <h4>Order Rules</h4>
               <ul>
                 <li><span>Allergen & diet blocking</span></li>
-                <li><span>Live open-hours check (IST)</span></li>
+                <li><span>Open-hours check (IST)</span></li>
                 <li><span>Preview before placing</span></li>
-                <li><span>Explicit ₹2,000+ approval</span></li>
+                <li><span>Extra restaurant +₹33</span></li>
               </ul>
             </div>
           </div>
 
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} Twiggy Genie. Made for food lovers.</span>
+            <span>© {new Date().getFullYear()} twiggy.</span>
             <span className="footer-cities">Bengaluru · Mumbai · Delhi · Hyderabad · Pune · Chennai</span>
           </div>
         </footer>

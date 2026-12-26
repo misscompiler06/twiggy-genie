@@ -49,8 +49,30 @@ export function CartDrawer({
   const [unlockedBanner, setUnlockedBanner] = useState<Coupon[]>([]);
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(open);
 
   const restById = new Map(restaurants.map(r => [r.id, r]));
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const id = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+    setVisible(false);
+    const id = window.setTimeout(() => setMounted(false), 260);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!preview?.expiresAt) {
@@ -66,7 +88,7 @@ export function CartDrawer({
     return () => window.clearInterval(id);
   }, [preview?.expiresAt]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const extraFee = Number(cart.extraRestaurantFee || 0);
   const restCount = Number(cart.restaurantCount || (cart.restaurantIds?.length ?? 0));
@@ -161,8 +183,18 @@ export function CartDrawer({
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="modal-overlay drawer-overlay" role="dialog" aria-modal="true" aria-label="Shopping cart" onClick={onClose}>
-      <aside className="cart-drawer" onClick={e => e.stopPropagation()}>
+    <div
+      className={`modal-overlay drawer-overlay ${visible ? 'is-open' : 'is-closing'}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shopping cart"
+      onClick={onClose}
+    >
+      <aside
+        className={`cart-drawer ${visible ? 'is-open' : 'is-closing'}`}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="drawer-handle" aria-hidden="true" />
         <div className="modal-header" style={{ marginBottom: 12 }}>
           <h2 style={{ fontSize: 19 }}>Your Cart</h2>
           <button type="button" className="nav-link" onClick={onClose} aria-label="Close cart">✕</button>
@@ -223,10 +255,10 @@ export function CartDrawer({
             {/* New user free soft drink */}
             {cart.freeItems && cart.freeItems.length > 0 && (
               <div className="offer-card ok">
-                <strong>🎁 {cart.freeItems[0].name}</strong>
+                <strong>{cart.freeItems[0].name}</strong>
                 <div style={{ fontSize: 11.5, marginTop: 2 }}>{cart.freeItems[0].note}</div>
                 <div style={{ fontSize: 11.5, marginTop: 2, opacity: 0.85 }}>
-                  Places your first order to unlock New Year coupons!
+                  Your first order unlocks New Year coupons.
                 </div>
               </div>
             )}
