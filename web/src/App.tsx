@@ -107,6 +107,37 @@ export default function App() {
     }
   }
 
+  async function handleAddCombo(comboDishes: Dish[]) {
+    if (!user) {
+      setAuthReason('Log in to add combos to your cart safely.');
+      setAuthOpen(true);
+      return;
+    }
+    let lastCart: Cart | null = null;
+    for (const dish of comboDishes) {
+      try {
+        const data = await apiRequest<{ cart: Cart }>('/api/cart/items', {
+          method: 'POST',
+          body: JSON.stringify({ dishId: dish.id, quantity: 1 })
+        });
+        lastCart = data.cart;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : `Could not add ${dish.name}.`);
+        return;
+      }
+    }
+    if (lastCart) {
+      setCart(lastCart);
+      const extra = Number(lastCart.extraRestaurantFee || 0);
+      showToast(
+        extra > 0
+          ? `Combo added! (${comboDishes.length} items, +₹${extra} multi-restaurant fee)`
+          : `Combo added! (${comboDishes.length} items)`
+      );
+      setCartOpen(true);
+    }
+  }
+
   function handleLogout() {
     setToken(null);
     setUser(null);
@@ -150,6 +181,7 @@ export default function App() {
             setRoute('restaurants');
           }}
           onAddDish={handleAddDish}
+          onAddCombo={handleAddCombo}
         />
       )}
 

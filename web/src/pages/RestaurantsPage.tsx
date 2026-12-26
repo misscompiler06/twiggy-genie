@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Dish, Restaurant, User } from '../types';
 import { apiRequest } from '../lib/api';
 import { checkDishSafety, defaultVegModeForUser, formatRupees, SUPPORTED_CITIES } from '../lib/safety';
+import { isDrinkDish } from '../lib/categories';
 import { DishCard } from '../components/DishCard';
 
 type RestaurantsPageProps = {
@@ -145,11 +146,10 @@ export function RestaurantsPage({
 
   const budgetBites = useMemo(() => {
     const cityRestIds = new Set(restaurants.map(r => r.id));
-    const isPlainDrink = (name: string) =>
-      /\b(sparkling water|mineral water|packaged water|water|cold drink|soft drink|soda|cola|pepsi|coke|sprite|iced tea|lemonade|nimbu pani)\b/i.test(name);
 
     const eligible = allDishes
       .filter(d => cityRestIds.has(d.restaurant_id))
+      .filter(d => !isDrinkDish(d))
       .filter(d => !vegMode || d.veg_type === 'veg')
       .filter(d => !jainOnly || (d.veg_type === 'veg' && d.jain_friendly))
       .filter(d => numericBudget === undefined || d.price <= numericBudget)
@@ -161,9 +161,7 @@ export function RestaurantsPage({
     const seenNames = new Set<string>();
     const seenImages = new Set<string>();
 
-    // Pass 1: diverse food dishes (skip generic drinks so Budget Bites shows variety).
     for (const d of eligible) {
-      if (isPlainDrink(d.name)) continue;
       const nameKey = d.name.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
       const imgKey = d.image || '';
       if (seenNames.has(nameKey)) continue;
@@ -174,7 +172,6 @@ export function RestaurantsPage({
       if (picked.length === 4) return picked;
     }
 
-    // Pass 2: fill remaining slots with any unique dish name if budget is very tight.
     for (const d of eligible) {
       const nameKey = d.name.trim().toLowerCase();
       if (seenNames.has(nameKey)) continue;
@@ -186,7 +183,7 @@ export function RestaurantsPage({
     return picked;
   }, [allDishes, restaurants, vegMode, jainOnly, numericBudget, user]);
 
-  // Restaurant Menu View
+  // Restaurant Menu View — keep Drinks separated in their own section
   if (selectedRestaurantId) {
     const rest = restaurants.find(r => r.id === selectedRestaurantId);
     const filteredMenu = menuDishes
@@ -203,6 +200,8 @@ export function RestaurantsPage({
       .sort((a, b) =>
         sortBy === 'price' ? a.price - b.price : b.rating - a.rating
       );
+    const foodItems = filteredMenu.filter(d => !isDrinkDish(d));
+    const drinkItems = filteredMenu.filter(d => isDrinkDish(d));
 
     return (
       <section className="section-block">
@@ -266,18 +265,45 @@ export function RestaurantsPage({
             <p>Try raising the budget limit or relaxing veg / spice filters.</p>
           </div>
         ) : (
-          <div className="menu-grid">
-            {filteredMenu.map(dish => (
-              <DishCard
-                key={dish.id}
-                dish={dish}
-                restaurant={rest}
-                user={user}
-                budget={numericBudget}
-                onAdd={onAddDish}
-              />
-            ))}
-          </div>
+          <>
+            {foodItems.length > 0 && (
+              <div className="menu-grid">
+                {foodItems.map(dish => (
+                  <DishCard
+                    key={dish.id}
+                    dish={dish}
+                    restaurant={rest}
+                    user={user}
+                    budget={numericBudget}
+                    onAdd={onAddDish}
+                  />
+                ))}
+              </div>
+            )}
+
+            {drinkItems.length > 0 && (
+              <div style={{ marginTop: 32 }}>
+                <div className="section-head" style={{ marginBottom: 14 }}>
+                  <div>
+                    <span className="eyebrow">Beverages</span>
+                    <h2 className="section-title" style={{ fontSize: 20 }}>Drinks</h2>
+                  </div>
+                </div>
+                <div className="menu-grid">
+                  {drinkItems.map(dish => (
+                    <DishCard
+                      key={dish.id}
+                      dish={dish}
+                      restaurant={rest}
+                      user={user}
+                      budget={numericBudget}
+                      onAdd={onAddDish}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </section>
     );

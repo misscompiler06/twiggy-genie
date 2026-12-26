@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Dish, Restaurant, User } from '../types';
 import { checkDishSafety, formatRupees } from '../lib/safety';
+import { isComboDish, isDrinkDish, uniqueDishesByName } from '../lib/categories';
 import { DishCard } from '../components/DishCard';
+import { ComboBuilder } from '../components/ComboBuilder';
 
 type HomePageProps = {
   restaurants: Restaurant[];
@@ -13,6 +15,7 @@ type HomePageProps = {
   onOpenRestaurants: (budgetOverride?: number) => void;
   onOpenRestaurantMenu: (restaurantId: string) => void;
   onAddDish: (dish: Dish) => void;
+  onAddCombo: (dishes: Dish[]) => Promise<void>;
 };
 
 const HERO_FALLBACK_PHOTO =
@@ -31,7 +34,12 @@ const CATEGORIES = [
 ];
 
 function matchesCategory(dish: Dish, rest: Restaurant | undefined, catId: string): boolean {
+  const drink = isDrinkDish(dish);
+  // Keep ALL drinks strictly inside the Drinks category, never inside other menus.
+  if (catId === 'Drinks') return drink;
+  if (drink) return false;
   if (catId === 'All') return true;
+
   const n = dish.name.toLowerCase();
   const c = (rest?.cuisine || '').toLowerCase();
   switch (catId) {
@@ -43,6 +51,7 @@ function matchesCategory(dish: Dish, rest: Restaurant | undefined, catId: string
       return n.includes('burger');
     case 'Fast Food':
       return (
+        isComboDish(dish) ||
         n.includes('fries') ||
         n.includes('sandwich') ||
         n.includes('roll') ||
@@ -51,6 +60,8 @@ function matchesCategory(dish: Dish, rest: Restaurant | undefined, catId: string
         n.includes('vada pav') ||
         n.includes('pav bhaji') ||
         n.includes('pani puri') ||
+        n.includes('pizza') ||
+        n.includes('burger') ||
         c.includes('street')
       );
     case 'South Indian':
@@ -82,18 +93,6 @@ function matchesCategory(dish: Dish, rest: Restaurant | undefined, catId: string
         n.includes('halwa') ||
         n.includes('sweet') ||
         c.includes('dessert')
-      );
-    case 'Drinks':
-      return (
-        n.includes('lassi') ||
-        n.includes('chai') ||
-        n.includes('tea') ||
-        n.includes('coffee') ||
-        n.includes('juice') ||
-        n.includes('shake') ||
-        n.includes('drink') ||
-        n.includes('water') ||
-        n.includes('soda')
       );
     default:
       return true;
@@ -140,7 +139,8 @@ export function HomePage({
   onAskGenie,
   onOpenRestaurants,
   onOpenRestaurantMenu,
-  onAddDish
+  onAddDish,
+  onAddCombo
 }: HomePageProps) {
   const [prompt, setPrompt] = useState('');
   const [heroSrcIdx, setHeroSrcIdx] = useState(0);
@@ -175,7 +175,7 @@ export function HomePage({
 
   const featuredPair = useMemo(() => {
     const safe = [...cityDishes]
-      .filter(d => checkDishSafety(d, user).allowed && Boolean(d.image))
+      .filter(d => !isDrinkDish(d) && checkDishSafety(d, user).allowed && Boolean(d.image))
       .sort((a, b) => {
         const aWiki = a.image?.includes('wikimedia') ? 1 : 0;
         const bWiki = b.image?.includes('wikimedia') ? 1 : 0;
@@ -194,8 +194,25 @@ export function HomePage({
     return picked;
   }, [cityDishes, user]);
 
+  const fastFoodCombos = useMemo(() => {
+    if (category !== 'Fast Food') return [];
+    let list = cityDishes.filter(d => isComboDish(d));
+    if (foodType !== 'all') list = list.filter(d => d.veg_type === foodType);
+    if (jainOnly) list = list.filter(d => d.veg_type === 'veg' && d.jain_friendly);
+    if (priceCap !== 'any') {
+      const cap = Number(priceCap);
+      if (Number.isFinite(cap)) list = list.filter(d => d.price <= cap);
+    }
+    return uniqueDishesByName(
+      list.sort((a, b) => b.rating - a.rating || a.price - b.price)
+    ).slice(0, 8);
+  }, [category, cityDishes, foodType, jainOnly, priceCap]);
+
   const browsedDishes = useMemo(() => {
     let list = cityDishes.filter(d => matchesCategory(d, restById.get(d.restaurant_id), category));
+    if (category === 'Fast Food') {
+      list = list.filter(d => !isComboDish(d));
+    }
     if (foodType !== 'all') {
       list = list.filter(d => d.veg_type === foodType);
     }
@@ -374,6 +391,41 @@ export function HomePage({
           </select>
         </div>
 
+        {category === 'Fast Food' && !loading && (
+          <div className="combo-section">
+            <ComboBuilder
+              dishes={cityDishes}
+              restaurants={restaurants}
+              user={user}
+              onAddCombo={onAddCombo}
+            />
+
+            {fastFoodCombos.length > 0 && (
+              <div style={{ marginBottom: 22 }}>
+                <div className="section-head" style={{ marginBottom: 12 }}>
+                  <div>
+                    <span className="eyebrow" style={{ marginBottom: 4 }}>Ready-made combos</span>
+                    <h3 className="section-title" style={{ fontSize: 19 }}>Fast Food Combos</h3>
+                  </div>
+                </div>
+                <div className="budget-row">
+                  {fastFoodCombos.map(dish => (
+                    <DishCard
+                      key={dish.id}
+                      dish={dish}
+                      restaurant={restById.get(dish.restaurant_id)}
+                      user={user}
+                      compact
+                      onAdd={onAddDish}
+                      onOpenRestaurant={onOpenRestaurantMenu}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {loading ? (
           <div className="budget-row">
             {[1, 2, 3, 4].map(i => (
@@ -418,6 +470,41 @@ export function HomePage({
             All restaurants →
           </button>
         </div>
+
+        {category === 'Fast Food' && !loading && (
+          <div className="combo-section">
+            <ComboBuilder
+              dishes={cityDishes}
+              restaurants={restaurants}
+              user={user}
+              onAddCombo={onAddCombo}
+            />
+
+            {fastFoodCombos.length > 0 && (
+              <div style={{ marginBottom: 22 }}>
+                <div className="section-head" style={{ marginBottom: 12 }}>
+                  <div>
+                    <span className="eyebrow" style={{ marginBottom: 4 }}>Ready-made combos</span>
+                    <h3 className="section-title" style={{ fontSize: 19 }}>Fast Food Combos</h3>
+                  </div>
+                </div>
+                <div className="budget-row">
+                  {fastFoodCombos.map(dish => (
+                    <DishCard
+                      key={dish.id}
+                      dish={dish}
+                      restaurant={restById.get(dish.restaurant_id)}
+                      user={user}
+                      compact
+                      onAdd={onAddDish}
+                      onOpenRestaurant={onOpenRestaurantMenu}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <div className="editorial-grid">
