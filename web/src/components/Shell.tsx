@@ -8,6 +8,7 @@ type ShellProps = {
   cartCount: number;
   onNavigate: (route: PageRoute) => void;
   onOpenAuth: () => void;
+  onOpenCart: () => void;
   onLogout: () => void;
   children: ReactNode;
 };
@@ -18,6 +19,7 @@ export function Shell({
   cartCount,
   onNavigate,
   onOpenAuth,
+  onOpenCart,
   onLogout,
   children
 }: ShellProps) {
@@ -72,6 +74,15 @@ export function Shell({
           </nav>
 
           <div className="nav-right" ref={menuRef}>
+            <button
+              type="button"
+              className="btn-subtle"
+              onClick={onOpenCart}
+              aria-label={`Open cart with ${cartCount} items`}
+            >
+              Cart{cartCount > 0 ? ` (${cartCount})` : ''}
+            </button>
+
             {user ? (
               <>
                 <button

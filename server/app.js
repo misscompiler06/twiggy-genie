@@ -8,6 +8,38 @@ const crypto = require("crypto");
 const { rateLimit } = require("express-rate-limit");
 const domain = require("./domain");
 
+function deduplicateDishes(allDishes) {
+    // Keep lowest dish id per (restaurant_id, trimmed lowercased name) while preserving original order.
+    const keeperIdByKey = new Map();
+    const sorted = [...allDishes].sort((a, b) =>
+        String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
+    );
+    for (const dish of sorted) {
+        const key = `${dish.restaurant_id}::${String(dish.name || "").trim().toLowerCase()}`;
+        if (!keeperIdByKey.has(key)) {
+            keeperIdByKey.set(key, dish.id);
+        }
+    }
+    const visible = allDishes.filter(dish => {
+        const key = `${dish.restaurant_id}::${String(dish.name || "").trim().toLowerCase()}`;
+        return keeperIdByKey.get(key) === dish.id;
+    });
+    const visibleByRestaurant = new Map();
+    for (const dish of visible) {
+        if (!visibleByRestaurant.has(dish.restaurant_id)) {
+            visibleByRestaurant.set(dish.restaurant_id, []);
+        }
+        visibleByRestaurant.get(dish.restaurant_id).push(dish);
+    }
+    return {
+        visible,
+        visibleByRestaurant,
+        totalCount: allDishes.length,
+        hiddenCount: allDishes.length - visible.length,
+        shownCount: visible.length
+    };
+}
+
 function getPublicUser(user) {
     const coords = domain.resolveUserCoords(user);
     return {
@@ -128,6 +160,14 @@ function createApp({
         const restaurantsById = new Map(restaurants.map(r => [r.id, r]));
         const dishesById = new Map(dishes.map(d => [d.id, d]));
         return { restaurants, dishes, restaurantsById, dishesById };
+    }
+
+    let visibleDishCachePromise = null;
+    function getVisibleDishCache() {
+        if (!visibleDishCachePromise) {
+            visibleDishCachePromise = Promise.resolve(db.getDishes()).then(all => deduplicateDishes(all));
+        }
+        return visibleDishCachePromise;
     }
 
     async function getSupportedCities() {
@@ -518,7 +558,8 @@ function createApp({
         if (!restaurant) {
             return res.status(404).json({ success: false, message: "Restaurant not found" });
         }
-        const menu = await db.getDishesByRestaurant(req.params.id);
+        const cache = await getVisibleDishCache();
+        const menu = cache.visibleByRestaurant.get(req.params.id) || [];
         res.json({
             success: true,
             restaurant: restaurant.name,
@@ -616,7 +657,8 @@ function createApp({
 
     app.get("/api/search/dishes", async (req, res) => {
         const { restaurantId, vegType, maxPrice, jainFriendly } = req.query;
-        let results = await db.getDishes();
+        const cache = await getVisibleDishCache();
+        let results = [...cache.visible];
 
         if (restaurantId) {
             results = results.filter(d => d.restaurant_id === restaurantId);
@@ -664,9 +706,12 @@ function createApp({
         const cart = await db.getCart(req.user.id);
         const { dishesById } = await loadCatalogMaps();
         const details = domain.buildCartDetails(cart, dishesById);
+        const pastOrders = await db.getOrdersByUser(req.user.id);
+        const validOrderCount = pastOrders.filter(o => o.status !== "CANCELLED").length;
+        const offers = domain.getOfferDetails(validOrderCount, details.subtotal);
         res.json({
             success: true,
-            cart: { ...cart, ...details }
+            cart: { ...cart, ...details, ...offers }
         });
     });
 
@@ -715,22 +760,6 @@ function createApp({
         const cart = await db.getCart(req.user.id);
         const { dishesById } = await loadCatalogMaps();
 
-        const existingRestaurantIds = [
-            ...new Set(
-                cart.items
-                    .map(item => dishesById.get(item.dishId)?.restaurant_id)
-                    .filter(Boolean)
-            )
-        ];
-
-        if (existingRestaurantIds.length && !existingRestaurantIds.includes(dish.restaurant_id)) {
-            return res.status(409).json({
-                success: false,
-                code: "MULTIPLE_RESTAURANTS",
-                message: "One cart can contain dishes from only one restaurant. Clear your cart first."
-            });
-        }
-
         const nextItems = cart.items.map(i => ({ ...i }));
         const existing = nextItems.find(item => item.dishId === dishId);
         if (existing) {
@@ -746,10 +775,16 @@ function createApp({
         }
 
         const savedCart = await db.saveCart(req.user.id, nextItems, now().toISOString());
+        const details = domain.buildCartDetails(savedCart, dishesById);
+        const pastOrders = await db.getOrdersByUser(req.user.id);
+        const validOrderCount = pastOrders.filter(o => o.status !== "CANCELLED").length;
+        const offers = domain.getOfferDetails(validOrderCount, details.subtotal);
         res.status(201).json({
             success: true,
-            message: "Dish added to cart",
-            cart: { ...savedCart, ...domain.buildCartDetails(savedCart, dishesById) }
+            message: details.extraRestaurantFee > 0
+                ? `Dish added to cart (+₹${domain.EXTRA_RESTAURANT_FEE} per extra restaurant)`
+                : "Dish added to cart",
+            cart: { ...savedCart, ...details, ...offers }
         });
     });
 
@@ -841,6 +876,15 @@ function createApp({
             });
         }
 
+        const pastOrders = await db.getOrdersByUser(req.user.id);
+        const validOrderCount = pastOrders.filter(o => o.status !== "CANCELLED").length;
+        const offers = domain.getOfferDetails(
+            validOrderCount,
+            validation.details.subtotal,
+            req.body?.couponCode
+        );
+        const finalTotal = Math.max(0, validation.details.total - offers.couponDiscount);
+
         const confirmationId = crypto.randomUUID();
         const expiresAtMs = currentTime.getTime() + domain.PREVIEW_TTL_MS;
         const expiresAtIso = new Date(expiresAtMs).toISOString();
@@ -850,18 +894,18 @@ function createApp({
             userId: req.user.id,
             restaurantId: validation.restaurant.id,
             cartSnapshot: validation.cartSnapshot,
-            total: validation.details.total,
+            total: finalTotal,
             eta: validation.eta,
             expiresAt: expiresAtMs,
             createdAt: currentTime.toISOString()
         });
 
-        const requiresHighValueAck = validation.details.total > domain.HIGH_VALUE_THRESHOLD;
+        const requiresHighValueAck = finalTotal > domain.HIGH_VALUE_THRESHOLD;
 
         res.json({
             success: true,
             message: requiresHighValueAck
-                ? `Order total is ₹${validation.details.total} (above ₹${domain.HIGH_VALUE_THRESHOLD}). Explicit acknowledgement of the total is required when placing this order.`
+                ? `Order total is ₹${finalTotal} (above ₹${domain.HIGH_VALUE_THRESHOLD}). Explicit acknowledgement of the total is required when placing this order.`
                 : "Review your order before confirming.",
             confirmationId,
             confirmation_id: confirmationId,
@@ -873,12 +917,24 @@ function createApp({
                 id: validation.restaurant.id,
                 name: domain.sanitizeText(validation.restaurant.name, 80)
             },
+            restaurants: (validation.restaurants || [validation.restaurant]).map(r => ({
+                id: r.id,
+                name: domain.sanitizeText(r.name, 80)
+            })),
             items: validation.details.items,
             subtotal: validation.details.subtotal,
             deliveryFee: validation.details.deliveryFee,
-            total: validation.details.total,
+            extraRestaurantFee: validation.details.extraRestaurantFee,
+            restaurantCount: validation.details.restaurantCount,
+            freeItems: offers.freeItems,
+            isNewUser: offers.isNewUser,
+            unlockedCoupons: offers.unlockedCoupons,
+            appliedCoupon: offers.appliedCoupon,
+            couponDiscount: offers.couponDiscount,
+            newYearUnlockedOnNextOrder: offers.newYearUnlockedOnNextOrder,
+            total: finalTotal,
             budget: Number(req.user.budget),
-            exceedsProfileBudget: validation.details.total > Number(req.user.budget),
+            exceedsProfileBudget: finalTotal > Number(req.user.budget),
             eta: validation.eta,
             estimatedDeliveryMinutes: validation.eta,
             distanceKm: validation.etaBreakdown.distanceKm,
@@ -919,8 +975,16 @@ function createApp({
             });
         }
 
-        // Check confirmation exists/belongs/unexpired/unused/snapshot BEFORE high-value ack?
-        // Actually check high-value ack before marking used so a retry with ack succeeds.
+        const pastOrders = await db.getOrdersByUser(req.user.id);
+        const validOrderCount = pastOrders.filter(o => o.status !== "CANCELLED").length;
+        const offers = domain.getOfferDetails(
+            validOrderCount,
+            validation.details.subtotal,
+            body.couponCode
+        );
+        const finalTotal = Math.max(0, validation.details.total - offers.couponDiscount);
+
+        // Check confirmation exists/belongs/unexpired/unused/snapshot BEFORE high-value ack.
         const preConf = await db.getConfirmationById(confirmationId);
         if (
             !preConf ||
@@ -928,7 +992,7 @@ function createApp({
             preConf.used ||
             preConf.expiresAt < currentTime.getTime() ||
             preConf.cartSnapshot !== validation.cartSnapshot ||
-            preConf.total !== validation.details.total
+            preConf.total !== finalTotal
         ) {
             return res.status(409).json({
                 success: false,
@@ -939,7 +1003,7 @@ function createApp({
 
         // Rule 5: Totals above ₹2000 require explicit acknowledged_total === total at place time.
         const highValueCheck = domain.checkHighValueConfirmation(
-            validation.details.total,
+            finalTotal,
             acknowledgedTotal
         );
         if (!highValueCheck.ok) {
@@ -947,7 +1011,7 @@ function createApp({
                 success: false,
                 code: highValueCheck.code,
                 requiresAdditionalConfirmation: true,
-                total: validation.details.total,
+                total: finalTotal,
                 message: highValueCheck.message
             });
         }
@@ -963,7 +1027,11 @@ function createApp({
             items: validation.details.items,
             subtotal: validation.details.subtotal,
             deliveryFee: validation.details.deliveryFee,
-            total: validation.details.total,
+            extraRestaurantFee: validation.details.extraRestaurantFee,
+            freeItems: offers.freeItems,
+            appliedCoupon: offers.appliedCoupon,
+            couponDiscount: offers.couponDiscount,
+            total: finalTotal,
             status: "PLACED",
             estimatedDeliveryMinutes: validation.eta,
             confirmationId,
@@ -978,7 +1046,7 @@ function createApp({
             userId: req.user.id,
             nowMs: currentTime.getTime(),
             cartSnapshot: validation.cartSnapshot,
-            expectedTotal: validation.details.total,
+            expectedTotal: finalTotal,
             order
         });
 
@@ -992,9 +1060,16 @@ function createApp({
 
         res.status(201).json({
             success: true,
-            message: "Order placed successfully",
+            message: offers.isNewUser
+                ? "Order placed! New Year coupons unlocked for your next order."
+                : "Order placed successfully",
+            newlyUnlockedCoupons: offers.isNewUser ? domain.NEW_YEAR_COUPONS : [],
             order: {
                 ...placed.order,
+                extraRestaurantFee: validation.details.extraRestaurantFee,
+                freeItems: offers.freeItems,
+                appliedCoupon: offers.appliedCoupon,
+                couponDiscount: offers.couponDiscount,
                 status: domain.deriveOrderStatus(placed.order, currentTime.getTime())
             }
         });
@@ -1011,9 +1086,12 @@ function createApp({
             ...o,
             status: domain.deriveOrderStatus(o, currentMs)
         }));
+        const validOrderCount = userOrders.filter(o => o.status !== "CANCELLED").length;
         res.json({
             success: true,
             total: userOrders.length,
+            isNewUser: validOrderCount === 0,
+            unlockedCoupons: validOrderCount > 0 ? domain.NEW_YEAR_COUPONS : [],
             orders: userOrders
         });
     });
@@ -1069,5 +1147,6 @@ function createApp({
 
 module.exports = {
     createApp,
+    deduplicateDishes,
     getPublicUser
 };

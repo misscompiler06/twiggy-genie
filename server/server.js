@@ -2,7 +2,7 @@
 
 require("dotenv").config();
 const { initDb } = require("./db");
-const { createApp } = require("./app");
+const { createApp, deduplicateDishes } = require("./app");
 const { mountMcpEndpoint } = require("./mcp");
 const { mountAgentRoutes } = require("./agent");
 
@@ -19,9 +19,10 @@ async function start() {
     const dishes = await db.getDishes();
     const userCount = await db.getUserCount();
 
+    const dishStats = deduplicateDishes(dishes);
     console.log(`DB dialect: ${db.dialect}`);
     console.log(`Loaded ${restaurants.length} restaurants`);
-    console.log(`Loaded ${dishes.length} dishes`);
+    console.log(`Loaded ${dishStats.totalCount} total dishes (${dishStats.hiddenCount} duplicates hidden, ${dishStats.shownCount} dishes shown)`);
     console.log(`Loaded ${userCount} user account(s)`);
 
     const app = createApp({

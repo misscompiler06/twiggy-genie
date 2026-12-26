@@ -3,6 +3,7 @@ import type { Cart, Dish, PageRoute, Restaurant, User } from './types';
 import { apiRequest, getToken, setToken, setUnauthorizedHandler } from './lib/api';
 import { Shell } from './components/Shell';
 import { AuthModal } from './components/AuthModal';
+import { CartDrawer } from './components/CartDrawer';
 import { HomePage } from './pages/HomePage';
 import { RestaurantsPage } from './pages/RestaurantsPage';
 
@@ -15,6 +16,7 @@ export default function App() {
   const [cart, setCart] = useState<Cart>({ items: [], subtotal: 0, deliveryFee: 0, total: 0 });
 
   const [authOpen, setAuthOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [authReason, setAuthReason] = useState<string | undefined>(undefined);
   const [budgetOverride, setBudgetOverride] = useState<number | undefined>(undefined);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
@@ -94,7 +96,12 @@ export default function App() {
         body: JSON.stringify({ dishId: dish.id, quantity: 1 })
       });
       setCart(data.cart);
-      showToast(`Added ${dish.name} to cart.`);
+      const extra = Number(data.cart.extraRestaurantFee || 0);
+      showToast(
+        extra > 0
+          ? `Added ${dish.name} (+₹${extra} multi-restaurant fee)`
+          : `Added ${dish.name} to cart.`
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not add dish.');
     }
@@ -123,6 +130,7 @@ export default function App() {
         setAuthReason(undefined);
         setAuthOpen(true);
       }}
+      onOpenCart={() => setCartOpen(true)}
       onLogout={handleLogout}
     >
       {route === 'home' && (
@@ -194,6 +202,28 @@ export default function App() {
           }}
         />
       )}
+
+      <CartDrawer
+        open={cartOpen}
+        cart={cart}
+        restaurants={restaurants}
+        user={user}
+        onClose={() => setCartOpen(false)}
+        onCartChange={next => setCart(next)}
+        onOrderPlaced={newlyUnlocked => {
+          refreshCart();
+          showToast(
+            newlyUnlocked.length > 0
+              ? `Order placed! New Year coupons unlocked: ${newlyUnlocked.map(c => c.code).join(', ')}`
+              : 'Order placed successfully!'
+          );
+        }}
+        onRequireLogin={() => {
+          setCartOpen(false);
+          setAuthReason('Log in to checkout and claim your offers.');
+          setAuthOpen(true);
+        }}
+      />
 
       {toast && (
         <div className="toast-bar" role="status" aria-live="polite">

@@ -16,10 +16,27 @@ const ALLOWED_ALLERGENS = [
 ];
 
 const DELIVERY_FEE = 30;
+const EXTRA_RESTAURANT_FEE = 33;
 const DELIVERY_SPEED_KMH = 20;
 const HIGH_VALUE_THRESHOLD = 2000;
 const PREVIEW_TTL_MS = 5 * 60 * 1000;
 const TIMEZONE = "Asia/Kolkata";
+const NEW_USER_FREE_DRINK_CAP = 100;
+
+const NEW_YEAR_COUPONS = [
+    {
+        code: "NEWYEAR50",
+        label: "₹50 off orders above ₹299",
+        discount: 50,
+        minSubtotal: 299
+    },
+    {
+        code: "NYFEAST100",
+        label: "₹100 off orders above ₹599",
+        discount: 100,
+        minSubtotal: 599
+    }
+];
 
 // Fixed centre coordinates per supported city (used when user lat/lng are missing).
 const CITY_CENTRES = {
@@ -393,13 +410,58 @@ function buildCartDetails(cart, dishesById) {
     const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
     const restaurantIds = [...new Set(items.map(item => item.restaurantId))];
     const deliveryFee = items.length ? DELIVERY_FEE : 0;
+    const extraRestaurantFee = restaurantIds.length > 1
+        ? (restaurantIds.length - 1) * EXTRA_RESTAURANT_FEE
+        : 0;
 
     return {
         items,
         subtotal,
         deliveryFee,
-        total: subtotal + deliveryFee,
+        extraRestaurantFee,
+        restaurantCount: restaurantIds.length,
+        total: subtotal + deliveryFee + extraRestaurantFee,
         restaurantIds
+    };
+}
+
+function getOfferDetails(previousOrdersCount, subtotal, couponCode = null) {
+    const isNewUser = Number(previousOrdersCount || 0) === 0;
+    const freeItems = isNewUser && Number(subtotal) > 0
+        ? [
+            {
+                id: "PROMO-SOFTDRINK",
+                name: "Free Soft Drink (New User Offer)",
+                price: 0,
+                maxValue: NEW_USER_FREE_DRINK_CAP,
+                quantity: 1,
+                note: Number(subtotal) <= NEW_USER_FREE_DRINK_CAP
+                    ? "Free soft drink included on your first order (up to ₹100)"
+                    : "Welcome gift: free soft drink (up to ₹100 value) on your first order"
+            }
+        ]
+        : [];
+
+    const unlockedCoupons = !isNewUser ? NEW_YEAR_COUPONS : [];
+    let appliedCoupon = null;
+    let couponDiscount = 0;
+
+    if (typeof couponCode === "string" && couponCode.trim()) {
+        const clean = couponCode.trim().toUpperCase();
+        const found = unlockedCoupons.find(c => c.code === clean);
+        if (found && Number(subtotal) >= found.minSubtotal) {
+            appliedCoupon = found;
+            couponDiscount = found.discount;
+        }
+    }
+
+    return {
+        isNewUser,
+        freeItems,
+        unlockedCoupons,
+        appliedCoupon,
+        couponDiscount,
+        newYearUnlockedOnNextOrder: isNewUser
     };
 }
 
@@ -428,33 +490,29 @@ function validateCart(user, cart, { dishesById, restaurantsById, now = new Date(
         };
     }
 
-    if (details.restaurantIds.length !== 1) {
-        return {
-            ok: false,
-            code: "MULTIPLE_RESTAURANTS",
-            statusCode: 409,
-            message: "Please order from one restaurant at a time."
-        };
+    const cartRestaurants = [];
+    for (const rid of details.restaurantIds) {
+        const rest = restaurantsById.get(rid);
+        if (!rest) {
+            return {
+                ok: false,
+                code: "RESTAURANT_NOT_FOUND",
+                statusCode: 404,
+                message: "Restaurant not found."
+            };
+        }
+        if (!isRestaurantOpen(rest, now)) {
+            return {
+                ok: false,
+                code: "RESTAURANT_CLOSED",
+                statusCode: 409,
+                message: getRestaurantOpenReason(rest, now)
+            };
+        }
+        cartRestaurants.push(rest);
     }
 
-    const restaurant = restaurantsById.get(details.restaurantIds[0]);
-    if (!restaurant) {
-        return {
-            ok: false,
-            code: "RESTAURANT_NOT_FOUND",
-            statusCode: 404,
-            message: "Restaurant not found."
-        };
-    }
-
-    if (!isRestaurantOpen(restaurant, now)) {
-        return {
-            ok: false,
-            code: "RESTAURANT_CLOSED",
-            statusCode: 409,
-            message: getRestaurantOpenReason(restaurant, now)
-        };
-    }
+    const restaurant = cartRestaurants[0];
 
     const selectedDishes = [];
     for (const item of details.items) {
@@ -471,12 +529,21 @@ function validateCart(user, cart, { dishesById, restaurantsById, now = new Date(
         selectedDishes.push(dish);
     }
 
-    const etaBreakdown = computeEtaBreakdown(restaurant, user, selectedDishes);
+    // For multi-restaurant carts, take the worst-case ETA across involved restaurants.
+    let etaBreakdown = computeEtaBreakdown(restaurant, user, selectedDishes);
+    for (const rest of cartRestaurants.slice(1)) {
+        const restDishes = selectedDishes.filter(d => d.restaurant_id === rest.id);
+        const b = computeEtaBreakdown(rest, user, restDishes);
+        if (b.etaMinutes > etaBreakdown.etaMinutes) {
+            etaBreakdown = b;
+        }
+    }
     const cartSnapshot = computeCartSnapshot(rawItems);
 
     return {
         ok: true,
         restaurant,
+        restaurants: cartRestaurants,
         dishes: selectedDishes,
         details,
         eta: etaBreakdown.etaMinutes,
@@ -616,6 +683,9 @@ module.exports = {
     ALLOWED_DIETS,
     ALLOWED_ALLERGENS,
     DELIVERY_FEE,
+    EXTRA_RESTAURANT_FEE,
+    NEW_YEAR_COUPONS,
+    NEW_USER_FREE_DRINK_CAP,
     DELIVERY_SPEED_KMH,
     HIGH_VALUE_THRESHOLD,
     PREVIEW_TTL_MS,
@@ -638,6 +708,7 @@ module.exports = {
     computeEtaBreakdown,
     computeCartSnapshot,
     buildCartDetails,
+    getOfferDetails,
     validateCart,
     checkHighValueConfirmation,
     deriveOrderStatus,

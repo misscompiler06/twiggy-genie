@@ -274,19 +274,6 @@ function buildMcpServerForUser({ user, db, loadCatalogMaps, now }) {
 
             const cart = await db.getCart(user.id);
             const { dishesById } = await loadCatalogMaps();
-            const existingRestIds = [
-                ...new Set(
-                    cart.items.map(i => dishesById.get(i.dishId)?.restaurant_id).filter(Boolean)
-                )
-            ];
-
-            if (existingRestIds.length && !existingRestIds.includes(dish.restaurant_id)) {
-                return toolErr(
-                    "MULTIPLE_RESTAURANTS",
-                    "Your cart already contains items from another restaurant. Clear your cart first."
-                );
-            }
-
             const nextItems = cart.items.map(i => ({ ...i }));
             const existing = nextItems.find(i => i.dishId === dish_id);
             if (existing) {

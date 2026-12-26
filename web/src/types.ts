@@ -46,6 +46,22 @@ export type Dish = {
   image?: string | null;
 };
 
+export type FreeItem = {
+  id: string;
+  name: string;
+  price: number;
+  maxValue?: number;
+  quantity?: number;
+  note?: string;
+};
+
+export type Coupon = {
+  code: string;
+  label: string;
+  discount: number;
+  minSubtotal: number;
+};
+
 export type CartItem = {
   dishId: string;
   name: string;
@@ -64,8 +80,16 @@ export type Cart = {
   items: CartItem[];
   subtotal: number;
   deliveryFee: number;
+  extraRestaurantFee?: number;
+  restaurantCount?: number;
   total: number;
   restaurantIds?: string[];
+  isNewUser?: boolean;
+  freeItems?: FreeItem[];
+  unlockedCoupons?: Coupon[];
+  appliedCoupon?: Coupon | null;
+  couponDiscount?: number;
+  newYearUnlockedOnNextOrder?: boolean;
 };
 
 export type PageRoute = 'home' | 'restaurants' | 'chat' | 'orders' | 'about';
