@@ -158,23 +158,46 @@ export function RestaurantsPage({
       .sort((a, b) => a.price - b.price || b.rating - a.rating);
 
     const picked: Dish[] = [];
+    const seenIds = new Set<string>();
     const seenNames = new Set<string>();
     const seenImages = new Set<string>();
+    const seenRestaurants = new Set<string>();
 
+    // Pass 1: unique dish name + unique photo + unique restaurant.
     for (const d of eligible) {
       const nameKey = d.name.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
       const imgKey = d.image || '';
       if (seenNames.has(nameKey)) continue;
       if (imgKey && seenImages.has(imgKey)) continue;
+      if (seenRestaurants.has(d.restaurant_id)) continue;
+      seenIds.add(d.id);
+      seenNames.add(nameKey);
+      if (imgKey) seenImages.add(imgKey);
+      seenRestaurants.add(d.restaurant_id);
+      picked.push(d);
+      if (picked.length === 4) return picked;
+    }
+
+    // Pass 2: unique dish name + unique photo.
+    for (const d of eligible) {
+      if (seenIds.has(d.id)) continue;
+      const nameKey = d.name.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
+      const imgKey = d.image || '';
+      if (seenNames.has(nameKey)) continue;
+      if (imgKey && seenImages.has(imgKey)) continue;
+      seenIds.add(d.id);
       seenNames.add(nameKey);
       if (imgKey) seenImages.add(imgKey);
       picked.push(d);
       if (picked.length === 4) return picked;
     }
 
+    // Pass 3: unique dish name only.
     for (const d of eligible) {
+      if (seenIds.has(d.id)) continue;
       const nameKey = d.name.trim().toLowerCase();
       if (seenNames.has(nameKey)) continue;
+      seenIds.add(d.id);
       seenNames.add(nameKey);
       picked.push(d);
       if (picked.length === 4) break;

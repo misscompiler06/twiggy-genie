@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Dish, Restaurant, User } from '../types';
 import { checkDishSafety, formatRupees } from '../lib/safety';
@@ -131,6 +131,62 @@ function EditorialDishCard({
   );
 }
 
+function pickDiverseDishes(
+  candidates: Dish[],
+  limit: number
+): Dish[] {
+  const picked: Dish[] = [];
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const seenImages = new Set<string>();
+  const seenRestaurants = new Set<string>();
+
+  const nameKey = (d: Dish) =>
+    d.name.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
+
+  // Pass 1: unique dish name + unique photo + different restaurant for maximum variety.
+  for (const d of candidates) {
+    const nk = nameKey(d);
+    const img = d.image || '';
+    if (seenNames.has(nk)) continue;
+    if (img && seenImages.has(img)) continue;
+    if (seenRestaurants.has(d.restaurant_id)) continue;
+    seenIds.add(d.id);
+    seenNames.add(nk);
+    if (img) seenImages.add(img);
+    seenRestaurants.add(d.restaurant_id);
+    picked.push(d);
+    if (picked.length >= limit) return picked;
+  }
+
+  // Pass 2: unique dish name + unique photo (allows repeating a restaurant if few exist).
+  for (const d of candidates) {
+    if (seenIds.has(d.id)) continue;
+    const nk = nameKey(d);
+    const img = d.image || '';
+    if (seenNames.has(nk)) continue;
+    if (img && seenImages.has(img)) continue;
+    seenIds.add(d.id);
+    seenNames.add(nk);
+    if (img) seenImages.add(img);
+    picked.push(d);
+    if (picked.length >= limit) return picked;
+  }
+
+  // Pass 3: unique dish name only (if the category has fewer unique photos than limit).
+  for (const d of candidates) {
+    if (seenIds.has(d.id)) continue;
+    const nk = nameKey(d);
+    if (seenNames.has(nk)) continue;
+    seenIds.add(d.id);
+    seenNames.add(nk);
+    picked.push(d);
+    if (picked.length >= limit) break;
+  }
+
+  return picked;
+}
+
 export function HomePage({
   restaurants,
   dishes,
@@ -143,8 +199,19 @@ export function HomePage({
   onAddCombo
 }: HomePageProps) {
   const [prompt, setPrompt] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      const raw = sessionStorage.getItem('twiggy_recent_searches');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+    } catch {
+      return [];
+    }
+  });
   const [heroSrcIdx, setHeroSrcIdx] = useState(0);
   const heroSources = ['/images/hero.jpg', '/images/hero.png', HERO_FALLBACK_PHOTO];
+  const resultsRef = useRef<HTMLElement>(null);
 
   // Category & quick filter bar state
   const [category, setCategory] = useState('All');
@@ -182,16 +249,7 @@ export function HomePage({
         if (aWiki !== bWiki) return bWiki - aWiki;
         return b.rating - a.rating;
       });
-    const picked: Dish[] = [];
-    const seen = new Set<string>();
-    for (const d of safe) {
-      const base = d.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase();
-      if (seen.has(base)) continue;
-      seen.add(base);
-      picked.push(d);
-      if (picked.length === 2) break;
-    }
-    return picked;
+    return pickDiverseDishes(safe, 2);
   }, [cityDishes, user]);
 
   const fastFoodCombos = useMemo(() => {
@@ -203,10 +261,49 @@ export function HomePage({
       const cap = Number(priceCap);
       if (Number.isFinite(cap)) list = list.filter(d => d.price <= cap);
     }
-    return uniqueDishesByName(
-      list.sort((a, b) => b.rating - a.rating || a.price - b.price)
-    ).slice(0, 8);
+    return pickDiverseDishes(
+      list.sort((a, b) => b.rating - a.rating || a.price - b.price),
+      8
+    );
   }, [category, cityDishes, foodType, jainOnly, priceCap]);
+
+  // Restaurants & matching menu dishes for the active search query.
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const grouped = new Map<string, Dish[]>();
+
+    for (const d of cityDishes) {
+      const rest = restById.get(d.restaurant_id);
+      const dishMatch = d.name.toLowerCase().includes(q);
+      const restMatch =
+        (rest?.name || '').toLowerCase().includes(q) ||
+        (rest?.cuisine || '').toLowerCase().includes(q);
+      if (!dishMatch && !restMatch) continue;
+      if (foodType !== 'all' && d.veg_type !== foodType) continue;
+      if (jainOnly && !(d.veg_type === 'veg' && d.jain_friendly)) continue;
+      if (priceCap !== 'any' && d.price > Number(priceCap)) continue;
+
+      if (!grouped.has(d.restaurant_id)) grouped.set(d.restaurant_id, []);
+      grouped.get(d.restaurant_id)!.push(d);
+    }
+
+    const entries: { restaurant: Restaurant; dishes: Dish[] }[] = [];
+    for (const [rid, list] of grouped.entries()) {
+      const rest = restById.get(rid);
+      if (!rest) continue;
+      const deduped = uniqueDishesByName(
+        list.sort((a, b) => b.rating - a.rating || a.price - b.price)
+      );
+      entries.push({ restaurant: rest, dishes: deduped });
+    }
+
+    entries.sort((a, b) => {
+      if (a.restaurant.is_open !== b.restaurant.is_open) return a.restaurant.is_open ? -1 : 1;
+      return b.restaurant.rating - a.restaurant.rating;
+    });
+    return entries;
+  }, [searchQuery, cityDishes, restById, foodType, jainOnly, priceCap]);
 
   const browsedDishes = useMemo(() => {
     let list = cityDishes.filter(d => matchesCategory(d, restById.get(d.restaurant_id), category));
@@ -226,39 +323,47 @@ export function HomePage({
 
     if (sortBy === 'price-low') {
       list = [...list].sort((a, b) => a.price - b.price || b.rating - a.rating);
-    } else if (sortBy === 'rating') {
+      return pickDiverseDishes(list, 8);
+    }
+    if (sortBy === 'rating') {
       list = [...list].sort((a, b) => b.rating - a.rating);
-    } else {
-      // Recommended: prioritize safe dishes + variety of unique names
-      const safe = [...list].sort((a, b) => {
-        const sa = checkDishSafety(a, user).allowed ? 1 : 0;
-        const sb = checkDishSafety(b, user).allowed ? 1 : 0;
-        if (sa !== sb) return sb - sa;
-        const aWiki = a.image?.includes('wikimedia') ? 1 : 0;
-        const bWiki = b.image?.includes('wikimedia') ? 1 : 0;
-        if (aWiki !== bWiki) return bWiki - aWiki;
-        return b.rating - a.rating;
-      });
-      const unique: Dish[] = [];
-      const seen = new Set<string>();
-      for (const d of safe) {
-        const key = d.name.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
-        if (seen.has(key)) continue;
-        seen.add(key);
-        unique.push(d);
-        if (unique.length >= 12) break;
-      }
-      return unique;
+      return pickDiverseDishes(list, 8);
     }
 
-    return list.slice(0, 12);
+    const safe = [...list].sort((a, b) => {
+      const sa = checkDishSafety(a, user).allowed ? 1 : 0;
+      const sb = checkDishSafety(b, user).allowed ? 1 : 0;
+      if (sa !== sb) return sb - sa;
+      const aWiki = a.image?.includes('wikimedia') ? 1 : 0;
+      const bWiki = b.image?.includes('wikimedia') ? 1 : 0;
+      if (aWiki !== bWiki) return bWiki - aWiki;
+      return b.rating - a.rating;
+    });
+    return pickDiverseDishes(safe, 8);
   }, [cityDishes, restById, category, foodType, jainOnly, priceCap, sortBy, user]);
+
+  function runSearch(term: string) {
+    const clean = term.trim();
+    if (!clean) return;
+    setPrompt(clean);
+    setSearchQuery(clean);
+    setRecentSearches(prev => {
+      const next = [clean, ...prev.filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+      try {
+        sessionStorage.setItem('twiggy_recent_searches', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+    window.setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const clean = prompt.trim();
-    if (!clean) return;
-    onAskGenie(clean);
+    runSearch(prompt);
   }
 
   return (
@@ -317,139 +422,252 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Explore by category bar */}
-      <section className="section-block" aria-labelledby="category-heading">
-        <div className="section-head" style={{ marginBottom: 16 }}>
-          <div>
-            <span className="eyebrow">What are you craving?</span>
-            <h2 id="category-heading" className="section-title">
-              Explore by category
-            </h2>
-          </div>
-          <span className="honesty-note">Pick a mood. Find your food.</span>
-        </div>
-
-        <div className="category-strip" role="tablist" aria-label="Food categories">
-          {visibleCategories.map(cat => (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={category === cat.id}
-              className={`category-pill${category === cat.id ? ' active' : ''}`}
-              onClick={() => setCategory(cat.id)}
-            >
-              <span aria-hidden="true">{cat.emoji}</span>
-              <span>{cat.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="category-filter-row">
-          <select
-            value={foodType}
-            onChange={e => setFoodType(e.target.value as 'all' | 'veg' | 'egg' | 'nonveg')}
-            aria-label="Filter by food type"
-          >
-            <option value="all">All food types</option>
-            <option value="veg">Veg only</option>
-            <option value="egg">Egg</option>
-            <option value="nonveg">Non-veg</option>
-          </select>
-
-          <label className="inline-check">
-            <input
-              type="checkbox"
-              checked={jainOnly}
-              onChange={e => {
-                setJainOnly(e.target.checked);
-                if (e.target.checked) setFoodType('veg');
-              }}
-            />
-            <span>Jain-friendly</span>
-          </label>
-
-          <select
-            value={priceCap}
-            onChange={e => setPriceCap(e.target.value)}
-            aria-label="Filter by maximum price"
-          >
-            <option value="any">Any price</option>
-            <option value="150">Under ₹150</option>
-            <option value="300">Under ₹300</option>
-            <option value="500">Under ₹500</option>
-          </select>
-
-          <select
-            value={sortBy}
-            onChange={e => setSortBy(e.target.value as 'recommended' | 'price-low' | 'rating')}
-            aria-label="Sort dishes"
-          >
-            <option value="recommended">Recommended</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="rating">Rating: High to Low</option>
-          </select>
-        </div>
-
-        {category === 'Fast Food' && !loading && (
-          <div className="combo-section">
-            <ComboBuilder
-              dishes={cityDishes}
-              restaurants={restaurants}
-              user={user}
-              onAddCombo={onAddCombo}
-            />
-
-            {fastFoodCombos.length > 0 && (
-              <div style={{ marginBottom: 22 }}>
-                <div className="section-head" style={{ marginBottom: 12 }}>
-                  <div>
-                    <span className="eyebrow" style={{ marginBottom: 4 }}>Ready-made combos</span>
-                    <h3 className="section-title" style={{ fontSize: 19 }}>Fast Food Combos</h3>
-                  </div>
-                </div>
-                <div className="budget-row">
-                  {fastFoodCombos.map(dish => (
-                    <DishCard
-                      key={dish.id}
-                      dish={dish}
-                      restaurant={restById.get(dish.restaurant_id)}
-                      user={user}
-                      compact
-                      onAdd={onAddDish}
-                      onOpenRestaurant={onOpenRestaurantMenu}
-                    />
-                  ))}
-                </div>
-              </div>
+      {/* Explore by category & Search results */}
+      <section ref={resultsRef} className="section-block" aria-labelledby="category-heading">
+        {recentSearches.length > 0 && (
+          <div className="recent-bar">
+            <span className="recent-label">Recent:</span>
+            {recentSearches.map(term => (
+              <button
+                key={term}
+                type="button"
+                className={`recent-chip${searchQuery.toLowerCase() === term.toLowerCase() ? ' active' : ''}`}
+                onClick={() => runSearch(term)}
+              >
+                {term}
+              </button>
+            ))}
+            {searchQuery && (
+              <button
+                type="button"
+                className="recent-clear"
+                onClick={() => {
+                  setSearchQuery('');
+                  setPrompt('');
+                }}
+              >
+                Clear search ×
+              </button>
             )}
           </div>
         )}
 
-        {loading ? (
-          <div className="budget-row">
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} className="skeleton" style={{ height: 220 }} />
-            ))}
-          </div>
-        ) : browsedDishes.length === 0 ? (
-          <div className="empty-box" style={{ padding: '24px 16px' }}>
-            No dishes match this category and filter combination.
+        {searchQuery ? (
+          <div className="search-results-block">
+            <div className="section-head" style={{ marginBottom: 16 }}>
+              <div>
+                <span className="eyebrow">Matching restaurants & menus</span>
+                <h2 id="category-heading" className="section-title">
+                  Results for “<span className="accent-word">{searchQuery}</span>”
+                </h2>
+              </div>
+              <div className="toggle-group">
+                <button
+                  type="button"
+                  className="btn-subtle"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPrompt('');
+                  }}
+                >
+                  Back to categories
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline-accent"
+                  onClick={() => onAskGenie(searchQuery)}
+                >
+                  Ask AI Genie →
+                </button>
+              </div>
+            </div>
+
+            {searchResults.length === 0 ? (
+              <div className="empty-box" style={{ padding: '28px 18px' }}>
+                <h3>No restaurants serve “{searchQuery}” in {activeCity}</h3>
+                <p style={{ margin: '6px 0 12px' }}>Try a broader dish name or ask AI Genie for a similar match.</p>
+                <button type="button" className="btn-accent" onClick={() => onAskGenie(searchQuery)}>
+                  Ask AI Genie →
+                </button>
+              </div>
+            ) : (
+              <div className="search-rest-list">
+                {searchResults.map(({ restaurant: rest, dishes: matchedDishes }) => (
+                  <div key={rest.id} className="search-rest-group">
+                    <div className="search-rest-head">
+                      <div>
+                        <h3 className="rest-name" style={{ fontSize: 16 }}>
+                          {rest.name}{' '}
+                          <span className={`pill ${rest.is_open ? 'ok' : 'danger'}`} style={{ marginLeft: 6 }}>
+                            {rest.is_open ? 'Open' : 'Closed'}
+                          </span>
+                        </h3>
+                        <div className="rest-sub">
+                          {rest.cuisine} · {rest.city} · ★ {rest.rating.toFixed(1)} · {matchedDishes.length} matching {matchedDishes.length === 1 ? 'dish' : 'dishes'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-subtle"
+                        onClick={() => onOpenRestaurantMenu(rest.id)}
+                      >
+                        Full menu →
+                      </button>
+                    </div>
+
+                    <div className="budget-row">
+                      {matchedDishes.slice(0, 4).map(dish => (
+                        <DishCard
+                          key={dish.id}
+                          dish={dish}
+                          restaurant={rest}
+                          user={user}
+                          compact
+                          onAdd={onAddDish}
+                          onOpenRestaurant={onOpenRestaurantMenu}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
-          <div className="budget-row">
-            {browsedDishes.slice(0, 8).map(dish => (
-              <DishCard
-                key={dish.id}
-                dish={dish}
-                restaurant={restById.get(dish.restaurant_id)}
-                user={user}
-                compact
-                onAdd={onAddDish}
-                onOpenRestaurant={onOpenRestaurantMenu}
-              />
-            ))}
-          </div>
+          <>
+            <div className="section-head" style={{ marginBottom: 16 }}>
+              <div>
+                <span className="eyebrow">What are you craving?</span>
+                <h2 id="category-heading" className="section-title">
+                  Explore by category
+                </h2>
+              </div>
+              <span className="honesty-note">Pick a mood. Find your food.</span>
+            </div>
+
+            <div className="category-strip" role="tablist" aria-label="Food categories">
+              {visibleCategories.map(cat => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={category === cat.id}
+                  className={`category-pill${category === cat.id ? ' active' : ''}`}
+                  onClick={() => setCategory(cat.id)}
+                >
+                  <span aria-hidden="true">{cat.emoji}</span>
+                  <span>{cat.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="category-filter-row">
+              <select
+                value={foodType}
+                onChange={e => setFoodType(e.target.value as 'all' | 'veg' | 'egg' | 'nonveg')}
+                aria-label="Filter by food type"
+              >
+                <option value="all">All food types</option>
+                <option value="veg">Veg only</option>
+                <option value="egg">Egg</option>
+                <option value="nonveg">Non-veg</option>
+              </select>
+
+              <label className="inline-check">
+                <input
+                  type="checkbox"
+                  checked={jainOnly}
+                  onChange={e => {
+                    setJainOnly(e.target.checked);
+                    if (e.target.checked) setFoodType('veg');
+                  }}
+                />
+                <span>Jain-friendly</span>
+              </label>
+
+              <select
+                value={priceCap}
+                onChange={e => setPriceCap(e.target.value)}
+                aria-label="Filter by maximum price"
+              >
+                <option value="any">Any price</option>
+                <option value="150">Under ₹150</option>
+                <option value="300">Under ₹300</option>
+                <option value="500">Under ₹500</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value as 'recommended' | 'price-low' | 'rating')}
+                aria-label="Sort dishes"
+              >
+                <option value="recommended">Recommended</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="rating">Rating: High to Low</option>
+              </select>
+            </div>
+
+            {category === 'Fast Food' && !loading && (
+              <div className="combo-section">
+                <ComboBuilder
+                  dishes={cityDishes}
+                  restaurants={restaurants}
+                  user={user}
+                  onAddCombo={onAddCombo}
+                />
+
+                {fastFoodCombos.length > 0 && (
+                  <div style={{ marginBottom: 22 }}>
+                    <div className="section-head" style={{ marginBottom: 12 }}>
+                      <div>
+                        <span className="eyebrow" style={{ marginBottom: 4 }}>Ready-made combos</span>
+                        <h3 className="section-title" style={{ fontSize: 19 }}>Fast Food Combos</h3>
+                      </div>
+                    </div>
+                    <div className="budget-row">
+                      {fastFoodCombos.map(dish => (
+                        <DishCard
+                          key={dish.id}
+                          dish={dish}
+                          restaurant={restById.get(dish.restaurant_id)}
+                          user={user}
+                          compact
+                          onAdd={onAddDish}
+                          onOpenRestaurant={onOpenRestaurantMenu}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="budget-row">
+                {[1, 2, 3, 4].map(i => (
+                  <div key={i} className="skeleton" style={{ height: 220 }} />
+                ))}
+              </div>
+            ) : browsedDishes.length === 0 ? (
+              <div className="empty-box" style={{ padding: '24px 16px' }}>
+                No dishes match this category and filter combination.
+              </div>
+            ) : (
+              <div className="budget-row">
+                {browsedDishes.map(dish => (
+                  <DishCard
+                    key={dish.id}
+                    dish={dish}
+                    restaurant={restById.get(dish.restaurant_id)}
+                    user={user}
+                    compact
+                    onAdd={onAddDish}
+                    onOpenRestaurant={onOpenRestaurantMenu}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </section>
 
