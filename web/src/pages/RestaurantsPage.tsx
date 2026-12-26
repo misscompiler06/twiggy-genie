@@ -145,15 +145,45 @@ export function RestaurantsPage({
 
   const budgetBites = useMemo(() => {
     const cityRestIds = new Set(restaurants.map(r => r.id));
-    return allDishes
+    const isPlainDrink = (name: string) =>
+      /\b(sparkling water|mineral water|packaged water|water|cold drink|soft drink|soda|cola|pepsi|coke|sprite|iced tea|lemonade|nimbu pani)\b/i.test(name);
+
+    const eligible = allDishes
       .filter(d => cityRestIds.has(d.restaurant_id))
       .filter(d => !vegMode || d.veg_type === 'veg')
       .filter(d => !jainOnly || (d.veg_type === 'veg' && d.jain_friendly))
       .filter(d => numericBudget === undefined || d.price <= numericBudget)
       .filter(d => checkDishSafety(d, user).allowed)
       .filter(d => d.rating >= 3.5)
-      .sort((a, b) => a.price - b.price || b.rating - a.rating)
-      .slice(0, 4);
+      .sort((a, b) => a.price - b.price || b.rating - a.rating);
+
+    const picked: Dish[] = [];
+    const seenNames = new Set<string>();
+    const seenImages = new Set<string>();
+
+    // Pass 1: diverse food dishes (skip generic drinks so Budget Bites shows variety).
+    for (const d of eligible) {
+      if (isPlainDrink(d.name)) continue;
+      const nameKey = d.name.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
+      const imgKey = d.image || '';
+      if (seenNames.has(nameKey)) continue;
+      if (imgKey && seenImages.has(imgKey)) continue;
+      seenNames.add(nameKey);
+      if (imgKey) seenImages.add(imgKey);
+      picked.push(d);
+      if (picked.length === 4) return picked;
+    }
+
+    // Pass 2: fill remaining slots with any unique dish name if budget is very tight.
+    for (const d of eligible) {
+      const nameKey = d.name.trim().toLowerCase();
+      if (seenNames.has(nameKey)) continue;
+      seenNames.add(nameKey);
+      picked.push(d);
+      if (picked.length === 4) break;
+    }
+
+    return picked;
   }, [allDishes, restaurants, vegMode, jainOnly, numericBudget, user]);
 
   // Restaurant Menu View
@@ -392,11 +422,11 @@ export function RestaurantsPage({
       {/* Budget Bites */}
       {budgetBites.length > 0 && (
         <div style={{ marginBottom: 34 }}>
-          <div className="section-head" style={{ marginBottom: 16 }}>
+          <div className="section-head" style={{ marginBottom: 14 }}>
             <div>
               <span className="eyebrow">Budget bites</span>
-              <h2 className="section-title" style={{ fontSize: 26 }}>
-                Cheapest well-rated dishes under {formatRupees(numericBudget ?? 500)}
+              <h2 className="section-title" style={{ fontSize: 19 }}>
+                Best value under {formatRupees(numericBudget ?? 500)}
               </h2>
             </div>
           </div>

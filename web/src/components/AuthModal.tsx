@@ -24,6 +24,7 @@ export function AuthModal({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [city, setCity] = useState('Bengaluru');
   const [diet, setDiet] = useState<Diet>('veg');
   const [budget, setBudget] = useState('500');
@@ -38,10 +39,11 @@ export function AuthModal({
     setError('');
     setBusy(true);
     try {
+      const cleanEmail = email.trim();
       const payload =
         mode === 'login'
-          ? { email, password }
-          : { name, email, password, city, diet, allergens, budget: Number(budget) };
+          ? { email: cleanEmail, password }
+          : { name: name.trim(), email: cleanEmail, password, city, diet, allergens, budget: Number(budget) };
 
       const data = await apiRequest<{ token: string; user: User }>(
         `/api/auth/${mode}`,
@@ -51,7 +53,12 @@ export function AuthModal({
       setToken(data.token);
       onAuthenticated(data.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      setError(
+        mode === 'login' && msg.toLowerCase().includes('invalid email or password')
+          ? `${msg}. Check email spelling and use the eye icon to verify your password (browser autofill may hold an old value).`
+          : msg
+      );
     } finally {
       setBusy(false);
     }
@@ -100,12 +107,40 @@ export function AuthModal({
 
           <div className="form-field">
             <label htmlFor="auth-email">Email</label>
-            <input id="auth-email" required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
+            <input
+              id="auth-email"
+              required
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="you@example.com"
+            />
           </div>
 
           <div className="form-field">
             <label htmlFor="auth-password">Password</label>
-            <input id="auth-password" required type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                id="auth-password"
+                required
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                minLength={8}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <button
+                type="button"
+                className="btn-subtle"
+                onClick={() => setShowPassword(s => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
 
           {mode === 'signup' && (

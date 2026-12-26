@@ -82,7 +82,10 @@ export function DishCard({
             <span>{dish.name}</span>
           </h3>
           {dish.rating > 0 && (
-            <span className="pill" aria-label={`Rated ${dish.rating}`}>
+            <span
+              style={{ fontSize: 11.5, color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}
+              aria-label={`Rated ${dish.rating}`}
+            >
               ★ {dish.rating.toFixed(1)}
             </span>
           )}

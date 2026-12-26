@@ -48,9 +48,10 @@ html, body {
   background: var(--bg-page);
   color: var(--text-body);
   font-family: var(--font-body);
+  font-size: 13.5px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 img {
@@ -296,20 +297,20 @@ button, input, select, textarea {
 .eyebrow {
   display: inline-block;
   font-family: var(--font-body);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   color: var(--accent);
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 
 .section-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 32px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
   color: var(--text-heading);
   margin: 0;
 }
@@ -318,32 +319,32 @@ button, input, select, textarea {
   color: var(--accent);
 }
 
-/* Hero Section — matched to reference screenshot */
+/* Hero Section — clean, restrained editorial scale */
 .hero {
   display: grid;
   grid-template-columns: 1.12fr 0.88fr;
-  gap: 56px;
+  gap: 44px;
   align-items: center;
-  padding: 62px 0 74px;
+  padding: 46px 0 54px;
   border-bottom: 1px solid var(--border);
 }
 
 .hero-heading {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(42px, 5.2vw, 56px);
-  line-height: 1.07;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.022em;
   color: var(--text-heading);
-  margin: 0 0 20px;
+  margin: 0 0 14px;
 }
 
 .hero-copy {
-  font-size: 14.5px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--text-body);
-  margin: 0 0 28px;
-  max-width: 390px;
+  margin: 0 0 22px;
+  max-width: 380px;
 }
 
 .ask-box {
@@ -520,13 +521,13 @@ button, input, select, textarea {
 .budget-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .dish-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -571,10 +572,10 @@ button, input, select, textarea {
 }
 
 .dish-body {
-  padding: 15px;
+  padding: 12px 13px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   flex: 1;
 }
 
@@ -582,17 +583,17 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .dish-name {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-heading);
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
   flex: 1;
 }
@@ -605,7 +606,7 @@ button, input, select, textarea {
 
 .dish-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -721,14 +722,14 @@ button, input, select, textarea {
 }
 
 .btn-add {
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--accent-border);
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 154, 86, 0.45);
   background: transparent;
   color: var(--accent);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -876,14 +877,14 @@ button, input, select, textarea {
 
 .rest-name {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 600;
   color: var(--text-heading);
 }
 
 .rest-sub {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-top: 2px;
 }
