@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import './App.css';
 
-const API = 'http://localhost:5000/api';
+const API = 'https://twiggy-genie-kx30.onrender.com/api';
 
 type Restaurant = {
   id: string;
