@@ -46,6 +46,59 @@ button:disabled {
   overflow: hidden;
 }
 
+.cursor-ring,
+.cursor-dot {
+  display: none;
+}
+
+.tab-content {
+  min-height: 1px;
+}
+
+.tab-content.tab-closing {
+  animation: tab-close 180ms ease forwards;
+  pointer-events: none;
+}
+
+.tab-content.tab-opening {
+  animation: tab-open 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-ready {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+.reveal-ready.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 520ms ease,
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tab-close {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes tab-open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .navbar {
   height: 76px;
   padding: 0 7%;
@@ -157,9 +210,7 @@ button:disabled {
   grid-template-columns: 1.1fr 0.9fr;
   align-items: center;
   gap: 50px;
-  background:
-    radial-gradient(ellipse at 75% 45%, rgba(131, 169, 67, 0.14), transparent 38%),
-    linear-gradient(120deg, #0b0d0c 35%, #111710 100%);
+  background: #0b0d0c;
 }
 
 .eyebrow {
@@ -237,88 +288,34 @@ button:disabled {
 }
 
 .hero-art {
-  min-height: 330px;
+  min-height: 360px;
   position: relative;
   display: grid;
   place-items: center;
 }
 
-.hero-orbit {
-  position: absolute;
-  border: 1px solid rgba(199, 243, 107, 0.18);
-  border-radius: 50%;
-}
-
-.orbit-one {
-  width: 300px;
-  height: 300px;
-}
-
-.orbit-two {
-  width: 390px;
-  height: 390px;
-  border-style: dashed;
-  opacity: 0.6;
-}
-
-.hero-food-emoji {
-  width: 210px;
-  height: 210px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #d5f68d, #8ba949);
-  font-size: 115px;
-  box-shadow: 0 25px 90px rgba(151, 195, 76, 0.18);
-  transform: rotate(-9deg);
-  z-index: 1;
-}
-
-.floating-food {
-  position: absolute;
-  z-index: 2;
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
+.hero-photo {
+  width: min(100%, 490px);
+  margin: 0;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
-  background: #202820;
-  font-size: 29px;
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+  background: #151917;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
 }
 
-.food-one {
-  top: 30px;
-  left: 16%;
-  transform: rotate(-13deg);
+.hero-photo img {
+  width: 100%;
+  height: 315px;
+  display: block;
+  object-fit: cover;
 }
 
-.food-two {
-  right: 8%;
-  top: 28%;
-  transform: rotate(12deg);
-}
-
-.food-three {
-  bottom: 16px;
-  left: 25%;
-  transform: rotate(10deg);
-}
-
-.hero-sticker {
-  position: absolute;
-  right: 7%;
-  bottom: 24px;
+.hero-photo figcaption {
   padding: 12px 15px;
-  border-radius: 12px;
-  background: var(--green);
-  color: #17200c;
-  font-size: 10px;
-  line-height: 1.5;
-  font-weight: 900;
-  transform: rotate(8deg);
-  z-index: 3;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.2px;
 }
 
 .campaign-section {
@@ -341,11 +338,11 @@ button:disabled {
 }
 
 .christmas-card {
-  background: linear-gradient(120deg, #253c2b, #17231b);
+  background: #17231b;
 }
 
 .newyear-card {
-  background: linear-gradient(120deg, #39321e, #242014);
+  background: #242014;
 }
 
 .campaign-tag {
@@ -444,6 +441,17 @@ button:disabled {
   color: var(--green);
 }
 
+.combo-builder-button {
+  margin: 0 0 20px;
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  padding: 11px 16px;
+  background: rgba(199, 243, 107, 0.12);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -502,6 +510,50 @@ input[type='checkbox'] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
+}
+
+.restaurant-search-results {
+  display: grid;
+  gap: 28px;
+}
+
+.restaurant-menu-section {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  background: rgba(21, 25, 23, 0.72);
+}
+
+.restaurant-menu-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+
+.restaurant-menu-heading h3 {
+  margin: 5px 0 4px;
+  color: #f5f5ed;
+  font-size: 20px;
+}
+
+.restaurant-menu-heading p,
+.restaurant-menu-heading > span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.restaurant-menu-heading > span {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 10px;
+}
+
+.restaurant-menu-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .dish-card {
@@ -568,6 +620,17 @@ input[type='checkbox'] {
   color: #f5f5ed;
   font-size: 14px;
   line-height: 1.4;
+}
+
+.combo-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #caff33;
+  color: #172000;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .food-type-dot {
@@ -677,7 +740,7 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: 25px;
-  background: linear-gradient(110deg, #1b2419, #151917);
+  background: #151917;
 }
 
 .genie-symbol {
@@ -723,7 +786,7 @@ input[type='checkbox'] {
 .about-page {
   min-height: 65vh;
   padding: 100px 12%;
-  background: radial-gradient(ellipse at 70% 30%, #1b2b19, transparent 50%);
+  background: #0b0d0c;
 }
 
 .about-page h1 {
@@ -869,6 +932,42 @@ input[type='checkbox'] {
 
 .auth-modal {
   padding: 35px;
+}
+
+.combo-modal {
+  width: min(100%, 560px);
+}
+
+.combo-fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.combo-fields label {
+  display: grid;
+  gap: 7px;
+  color: #d9ded5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.combo-summary {
+  display: grid;
+  gap: 5px;
+  margin: 18px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+  background: #0f1410;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.combo-summary strong {
+  margin-top: 5px;
+  color: var(--green);
+  font-size: 16px;
 }
 
 .auth-logo {
@@ -1301,6 +1400,53 @@ input[type='checkbox'] {
   font-size: 19px;
 }
 
+@media (pointer: fine) {
+  .cursor-ring,
+  .cursor-dot {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform;
+  }
+
+  .cursor-ring {
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(199, 243, 107, 0.72);
+    border-radius: 50%;
+    transition:
+      opacity 120ms ease,
+      width 160ms ease,
+      height 160ms ease,
+      margin 160ms ease,
+      background 160ms ease;
+  }
+
+  .cursor-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    transition: opacity 120ms ease;
+  }
+
+  .cursor-ring.cursor-visible,
+  .cursor-dot.cursor-visible {
+    opacity: 1;
+  }
+
+  .cursor-ring.cursor-hover {
+    width: 42px;
+    height: 42px;
+    margin: -7px 0 0 -7px;
+    background: rgba(199, 243, 107, 0.08);
+  }
+}
+
 /* Responsive layout */
 
 @media (max-width: 1050px) {
@@ -1379,23 +1525,17 @@ input[type='checkbox'] {
   }
 
   .hero-art {
-    min-height: 270px;
+    min-height: 0;
+    margin-top: 28px;
   }
 
-  .hero-food-emoji {
-    width: 165px;
-    height: 165px;
-    font-size: 90px;
+  .hero-photo {
+    width: 100%;
+    max-width: 520px;
   }
 
-  .orbit-one {
-    width: 230px;
-    height: 230px;
-  }
-
-  .orbit-two {
-    width: 280px;
-    height: 280px;
+  .hero-photo img {
+    height: clamp(220px, 55vw, 315px);
   }
 
   .campaign-section {
@@ -1431,6 +1571,15 @@ input[type='checkbox'] {
   .dish-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  .restaurant-menu-section {
+    padding: 15px;
+  }
+
+  .restaurant-menu-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .dish-image-button {
@@ -1520,11 +1669,12 @@ input[type='checkbox'] {
   }
 
   .dish-grid {
+    grid-template-columns: 1fr;
     gap: 9px;
   }
 
   .dish-image-button {
-    height: 115px;
+    height: 190px;
   }
 
   .dish-section-heading h2 {
@@ -1537,5 +1687,21 @@ input[type='checkbox'] {
 
   .order-card {
     align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal-ready {
+    opacity: 1;
+    transform: none;
   }
 }

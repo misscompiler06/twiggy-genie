@@ -79,11 +79,15 @@ export function Shell({
         <header className="top-nav">
           <button
             type="button"
-            className="wordmark"
+            className="wordmark brand-logo-btn"
             onClick={() => onNavigate('home')}
             aria-label="Twiggy home"
           >
-            twiggy<span className="wordmark-dot">.</span>
+            <img
+              src="/images/twiggy-logo.png"
+              alt="twiggy"
+              className="brand-logo-img"
+            />
           </button>
 
           <nav className="nav-center" aria-label="Primary">
@@ -172,11 +176,15 @@ export function Shell({
             <div>
               <button
                 type="button"
-                className="wordmark"
+                className="wordmark brand-logo-btn"
                 onClick={() => onNavigate('home')}
                 aria-label="Twiggy home"
               >
-                twiggy<span className="wordmark-dot">.</span>
+                <img
+                  src="/images/twiggy-logo.png"
+                  alt="twiggy"
+                  className="brand-logo-img footer-logo-img"
+                />
               </button>
               <p className="footer-brand-copy">
                 Order from local restaurants with diet, allergen, and price checks enforced

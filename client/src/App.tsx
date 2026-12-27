@@ -206,6 +206,11 @@ function App() {
   });
   const [cartOpen, setCartOpen] = useState(false);
   const [cartLoading, setCartLoading] = useState(false);
+  const [comboOpen, setComboOpen] = useState(false);
+  const [comboRestaurantId, setComboRestaurantId] = useState('');
+  const [comboMainId, setComboMainId] = useState('');
+  const [comboSideId, setComboSideId] = useState('');
+  const [comboDrinkId, setComboDrinkId] = useState('');
 
   const [toast, setToast] = useState('');
   const [checkoutPreview, setCheckoutPreview] = useState<any>(null);
@@ -218,11 +223,93 @@ function App() {
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
 
   const [activeTab, setActiveTab] = useState<'home' | 'about'>('home');
+  const [tabTransition, setTabTransition] = useState<
+    'closing' | 'opening' | ''
+  >('');
 
   function notify(message: string) {
     setToast(message);
     window.setTimeout(() => setToast(''), 2800);
   }
+
+  function changeTab(nextTab: 'home' | 'about') {
+    if (nextTab === activeTab || tabTransition === 'closing') return;
+
+    setTabTransition('closing');
+    window.setTimeout(() => {
+      setActiveTab(nextTab);
+      setTabTransition('opening');
+      window.setTimeout(() => setTabTransition(''), 260);
+    }, 180);
+  }
+
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+
+    const ring = document.querySelector<HTMLElement>('.cursor-ring');
+    const dot = document.querySelector<HTMLElement>('.cursor-dot');
+    if (!ring || !dot) return;
+
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let ringX = targetX;
+    let ringY = targetY;
+    let frame = 0;
+
+    const renderCursor = () => {
+      ringX += (targetX - ringX) * 0.16;
+      ringY += (targetY - ringY) * 0.16;
+      ring.style.transform = `translate3d(${ringX - 14}px, ${ringY - 14}px, 0)`;
+      frame = window.requestAnimationFrame(renderCursor);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      targetX = event.clientX;
+      targetY = event.clientY;
+      dot.style.transform = `translate3d(${targetX - 3}px, ${targetY - 3}px, 0)`;
+      ring.classList.add('cursor-visible');
+      dot.classList.add('cursor-visible');
+    };
+
+    const onPointerOver = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('button, a, input, select, [role="button"]')
+      ) {
+        ring.classList.add('cursor-hover');
+      }
+    };
+
+    const onPointerOut = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('button, a, input, select, [role="button"]')
+      ) {
+        ring.classList.remove('cursor-hover');
+      }
+    };
+
+    const onPointerLeave = () => {
+      ring.classList.remove('cursor-visible');
+      dot.classList.remove('cursor-visible');
+    };
+
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerover', onPointerOver);
+    document.addEventListener('pointerout', onPointerOut);
+    document.documentElement.addEventListener('mouseleave', onPointerLeave);
+    frame = window.requestAnimationFrame(renderCursor);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointerout', onPointerOut);
+      document.documentElement.removeEventListener('mouseleave', onPointerLeave);
+    };
+  }, []);
 
   async function loadCart(currentToken = token) {
     if (!currentToken) return;
@@ -309,6 +396,69 @@ function App() {
     return map;
   }, [restaurants]);
 
+  const comboRestaurants = useMemo(
+    () =>
+      restaurants.filter(
+        (restaurant) =>
+          restaurant.is_open !== false &&
+          dishes.some(
+            (dish) =>
+              dish.restaurant_id === restaurant.id &&
+              (dish.name.toLowerCase().includes('pizza') ||
+                dish.name.toLowerCase().includes('burger')),
+          ),
+      ),
+    [dishes, restaurants],
+  );
+
+  const comboRestaurantDishes = useMemo(
+    () =>
+      dishes.filter((dish) => dish.restaurant_id === comboRestaurantId),
+    [comboRestaurantId, dishes],
+  );
+
+  const comboMains = useMemo(
+    () =>
+      comboRestaurantDishes.filter((dish) => {
+        const name = dish.name.toLowerCase();
+        return name.includes('pizza') || name.includes('burger');
+      }),
+    [comboRestaurantDishes],
+  );
+
+  const comboSides = useMemo(
+    () =>
+      comboRestaurantDishes.filter((dish) => {
+        const name = dish.name.toLowerCase();
+        return name.includes('fries') || name.includes('sandwich');
+      }),
+    [comboRestaurantDishes],
+  );
+
+  const comboDrinks = useMemo(
+    () =>
+      comboRestaurantDishes.filter((dish) => {
+        const name = dish.name.toLowerCase();
+        return (
+          name.includes('soft drink') ||
+          name.includes('cold drink') ||
+          name.includes('cola') ||
+          name.includes('soda') ||
+          name.includes('iced tea') ||
+          name.includes('sparkling water')
+        );
+      }),
+    [comboRestaurantDishes],
+  );
+
+  const comboMain = comboMains.find((dish) => dish.id === comboMainId);
+  const comboSide = comboSides.find((dish) => dish.id === comboSideId);
+  const comboDrink = comboDrinks.find((dish) => dish.id === comboDrinkId);
+  const comboTotal =
+    Number(comboMain?.price || 0) +
+    Number(comboSide?.price || 0) +
+    Number(comboDrink?.price || 0);
+
   const filteredDishes = useMemo(() => {
     let result = [...dishes];
 
@@ -329,6 +479,22 @@ function App() {
         }
 
         if (key === 'chinese') {
+          const isDrink = (
+            name.includes('juice') ||
+            name.includes('shake') ||
+            name.includes('smoothie') ||
+            name.includes('coffee') ||
+            name.includes('drink') ||
+            name.includes('milk') ||
+            name.includes('lassi') ||
+            name.includes('soda') ||
+            name.includes('cola') ||
+            name.includes('tea') ||
+            name.includes('water')
+          );
+
+          if (isDrink) return false;
+
           return (
             name.includes('noodle') ||
             name.includes('momo') ||
@@ -427,6 +593,20 @@ function App() {
       });
     }
 
+    if (
+      category === 'Pizza' ||
+      category === 'Burger' ||
+      category === 'Fast Food'
+    ) {
+      const seenNames = new Set<string>();
+      result = result.filter((dish) => {
+        const key = dish.name.trim().toLowerCase();
+        if (seenNames.has(key)) return false;
+        seenNames.add(key);
+        return true;
+      });
+    }
+
     if (sortBy === 'price-low') {
       result.sort((a, b) => a.price - b.price);
     } else if (sortBy === 'price-high') {
@@ -447,6 +627,74 @@ function App() {
     restaurantById,
   ]);
 
+  const searchRestaurantGroups = useMemo(() => {
+    if (!search.trim()) return [];
+
+    const grouped = new Map<
+      string,
+      { restaurant: Restaurant; dishes: Dish[] }
+    >();
+
+    filteredDishes.forEach((dish) => {
+      const restaurant = restaurantById.get(dish.restaurant_id);
+      if (!restaurant) return;
+
+      const existing = grouped.get(restaurant.id);
+      const item = existing || { restaurant, dishes: [] };
+      const normalizedName = dish.name.trim().toLowerCase();
+
+      if (!item.dishes.some(
+        (current) => current.name.trim().toLowerCase() === normalizedName,
+      )) {
+        item.dishes.push(dish);
+      }
+
+      grouped.set(restaurant.id, item);
+    });
+
+    return [...grouped.values()]
+      .map((group) => ({
+        ...group,
+        dishes: group.dishes.sort(
+          (a, b) => Number(b.rating || 0) - Number(a.rating || 0),
+        ),
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.restaurant.rating || 0) -
+          Number(a.restaurant.rating || 0),
+      );
+  }, [filteredDishes, restaurantById, search]);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const elements = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.hero-copy, .hero-photo, .campaign-card, .section-heading, .category-list, .dish-section-heading, .dish-card, .restaurant-menu-section, .genie-banner, .site-footer',
+      ),
+    );
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('reveal-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px' },
+    );
+
+    elements.forEach((element) => {
+      element.classList.add('reveal-ready');
+      observer.observe(element);
+    });
+
+    return () => observer.disconnect();
+  }, [activeTab, filteredDishes.length, searchRestaurantGroups.length]);
+
   const cartCount = cart.items.reduce(
     (sum, item) => sum + Number(item.quantity || 0),
     0,
@@ -456,6 +704,19 @@ function App() {
     setAuthMode(mode);
     setAuthError('');
     setAuthOpen(true);
+  }
+
+  function handleSearchChange(value: string) {
+    const wasEmpty = !search.trim();
+    setSearch(value);
+
+    if (wasEmpty && value.trim()) {
+      window.setTimeout(() => {
+        document
+          .getElementById('discover')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+    }
   }
 
   async function handleAuthSubmit(event: FormEvent<HTMLFormElement>) {
@@ -539,6 +800,83 @@ function App() {
       notify('Added to your cart!');
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Could not add item.');
+    }
+  }
+
+  function chooseComboRestaurant(restaurantId: string) {
+    setComboRestaurantId(restaurantId);
+    const restaurantDishes = dishes.filter(
+      (dish) => dish.restaurant_id === restaurantId,
+    );
+    const main = restaurantDishes.find((dish) => {
+      const name = dish.name.toLowerCase();
+      return name.includes('pizza') || name.includes('burger');
+    });
+    const side = restaurantDishes.find((dish) => {
+      const name = dish.name.toLowerCase();
+      return name.includes('fries') || name.includes('sandwich');
+    });
+    const drink = restaurantDishes.find((dish) => {
+      const name = dish.name.toLowerCase();
+      return (
+        name.includes('soft drink') ||
+        name.includes('cold drink') ||
+        name.includes('cola') ||
+        name.includes('soda') ||
+        name.includes('iced tea') ||
+        name.includes('sparkling water')
+      );
+    });
+
+    setComboMainId(main?.id || '');
+    setComboSideId(side?.id || '');
+    setComboDrinkId(drink?.id || '');
+  }
+
+  function openComboBuilder() {
+    chooseComboRestaurant(comboRestaurants[0]?.id || '');
+    setComboOpen(true);
+  }
+
+  async function addComboToCart() {
+    if (!token) {
+      setComboOpen(false);
+      openAuth('login');
+      notify('Login to add your combo to the cart.');
+      return;
+    }
+
+    if (!comboMain || !comboSide || !comboDrink) {
+      notify('Choose a main, side and drink for your combo.');
+      return;
+    }
+
+    if (
+      cart.items.length > 0 &&
+      cart.items[0].restaurantId !== comboMain.restaurant_id
+    ) {
+      notify('Clear your cart before adding a combo from another restaurant.');
+      return;
+    }
+
+    try {
+      for (const dish of [comboMain, comboSide, comboDrink]) {
+        await apiRequest(
+          '/cart/items',
+          {
+            method: 'POST',
+            body: JSON.stringify({ dishId: dish.id, quantity: 1 }),
+          },
+          token,
+        );
+      }
+
+      await loadCart();
+      setComboOpen(false);
+      setCartOpen(true);
+      notify('Your custom combo was added!');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not add combo.');
     }
   }
 
@@ -706,10 +1044,65 @@ function App() {
     return order.id || order.orderId || '';
   }
 
+  function renderDishCard(dish: Dish) {
+    return (
+      <article className="dish-card" key={dish.id}>
+        <button
+          className="dish-image-button"
+          onClick={() => setSelectedDish(dish)}
+          aria-label={`View ${dish.name}`}
+        >
+          <img
+            src={getDishImage(dish)}
+            alt={dish.name}
+            loading="lazy"
+            onError={(event) => {
+              const image = event.currentTarget;
+              if (image.dataset.fallbackApplied === 'true') {
+                image.style.visibility = 'hidden';
+                return;
+              }
+              image.dataset.fallbackApplied = 'true';
+              image.src = FOOD_IMAGES.default;
+            }}
+          />
+          <span className="dish-rating">
+            ⭐ {Number(dish.rating || 0).toFixed(1)}
+          </span>
+        </button>
+
+        <div className="dish-card-content">
+          <div className="dish-title-row">
+            <span
+              className={`food-type-dot ${dish.veg_type}`}
+              title={dish.veg_type}
+            />
+            <h3>{dish.name}</h3>
+            {dish.name.toLowerCase().includes('combo') && (
+              <span className="combo-badge">Combo</span>
+            )}
+          </div>
+
+          <p className="dish-cuisine">
+            {restaurantById.get(dish.restaurant_id)?.cuisine ||
+              'Delicious food'}
+          </p>
+
+          <div className="dish-card-bottom">
+            <strong>{money(dish.price)}</strong>
+            <button onClick={() => setSelectedDish(dish)}>View dish</button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <div className="twiggy-app">
+      <span className="cursor-ring" aria-hidden="true" />
+      <span className="cursor-dot" aria-hidden="true" />
       <header className="navbar">
-        <button className="brand" onClick={() => setActiveTab('home')}>
+        <button className="brand" onClick={() => changeTab('home')}>
           <span className="brand-icon">✳</span>
           twiggy<span className="brand-dot">.</span>
         </button>
@@ -717,14 +1110,14 @@ function App() {
         <nav className="nav-links">
           <button
             className={activeTab === 'home' ? 'nav-active' : ''}
-            onClick={() => setActiveTab('home')}
+            onClick={() => changeTab('home')}
           >
             Home
           </button>
           <button onClick={loadOrders}>My Orders</button>
           <button
             className={activeTab === 'about' ? 'nav-active' : ''}
-            onClick={() => setActiveTab('about')}
+            onClick={() => changeTab('about')}
           >
             About
           </button>
@@ -751,6 +1144,10 @@ function App() {
         </div>
       </header>
 
+      <div
+        key={activeTab}
+        className={`tab-content ${tabTransition}`}
+      >
       {activeTab === 'home' ? (
         <main>
           <section className="hero-section">
@@ -758,7 +1155,7 @@ function App() {
               <span className="eyebrow">YOUR FOOD. YOUR MOOD.</span>
               <h1>
                 Cravings, meet
-                <span> intelligence.</span>
+                <span> good taste.</span>
               </h1>
               <p>
                 Tell Twiggy what you feel like eating. Discover dishes that
@@ -769,7 +1166,7 @@ function App() {
                 <span>⌕</span>
                 <input
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   placeholder="Search biryani, pizza, restaurants..."
                 />
                 {search && (
@@ -784,13 +1181,13 @@ function App() {
             </div>
 
             <div className="hero-art">
-              <div className="hero-orbit orbit-one" />
-              <div className="hero-orbit orbit-two" />
-              <div className="hero-food-emoji">🍜</div>
-              <div className="floating-food food-one">🍕</div>
-              <div className="floating-food food-two">🍔</div>
-              <div className="floating-food food-three">🥗</div>
-              <div className="hero-sticker">GOOD FOOD<br />GOOD MOOD</div>
+              <figure className="hero-photo">
+                <img
+                  src={FOOD_IMAGES.default}
+                  alt="Fresh food arranged on a table"
+                />
+                <figcaption>Fresh picks, thoughtfully chosen.</figcaption>
+              </figure>
             </div>
           </section>
 
@@ -855,6 +1252,15 @@ function App() {
               ))}
             </div>
 
+            {category === 'Fast Food' && (
+              <button
+                className="combo-builder-button"
+                onClick={openComboBuilder}
+              >
+                Build your own combo
+              </button>
+            )}
+
             <div className="filter-bar">
               <select
                 value={dietFilter}
@@ -903,7 +1309,11 @@ function App() {
             <div className="dish-section-heading">
               <div>
                 <h2>{search ? 'Search results' : 'Dishes to make your day'}</h2>
-                <p>{filteredDishes.length} dishes found</p>
+                <p>
+                  {search
+                    ? `${searchRestaurantGroups.length} restaurants found`
+                    : `${filteredDishes.length} dishes found`}
+                </p>
               </div>
               {(search || category !== 'All' || dietFilter !== 'all' || jainOnly) && (
                 <button
@@ -946,57 +1356,35 @@ function App() {
                   Show all dishes
                 </button>
               </div>
+            ) : search ? (
+              <div className="restaurant-search-results">
+                {searchRestaurantGroups.slice(0, 60).map((group) => (
+                  <section
+                    className="restaurant-menu-section"
+                    key={group.restaurant.id}
+                  >
+                    <div className="restaurant-menu-heading">
+                      <div>
+                        <span className="eyebrow">MATCHING RESTAURANT</span>
+                        <h3>{group.restaurant.name}</h3>
+                        <p>
+                          {group.restaurant.cuisine} · {group.restaurant.city}
+                        </p>
+                      </div>
+                      <span>
+                        {group.dishes.length} matching{' '}
+                        {group.dishes.length === 1 ? 'dish' : 'dishes'}
+                      </span>
+                    </div>
+                    <div className="dish-grid restaurant-menu-grid">
+                      {group.dishes.slice(0, 12).map(renderDishCard)}
+                    </div>
+                  </section>
+                ))}
+              </div>
             ) : (
               <div className="dish-grid">
-                {filteredDishes.slice(0, 60).map((dish) => (
-                  <article className="dish-card" key={dish.id}>
-                    <button
-                      className="dish-image-button"
-                      onClick={() => setSelectedDish(dish)}
-                      aria-label={`View ${dish.name}`}
-                    >
-                      <img
-                        src={getDishImage(dish)}
-                        alt={dish.name}
-                        loading="lazy"
-                        onError={(event) => {
-                          const image = event.currentTarget;
-                          if (image.dataset.fallbackApplied === 'true') {
-                            image.style.visibility = 'hidden';
-                            return;
-                          }
-                          image.dataset.fallbackApplied = 'true';
-                          image.src = FOOD_IMAGES.default;
-                        }}
-                      />
-                      <span className="dish-rating">
-                        ⭐ {Number(dish.rating || 0).toFixed(1)}
-                      </span>
-                    </button>
-
-                    <div className="dish-card-content">
-                      <div className="dish-title-row">
-                        <span
-                          className={`food-type-dot ${dish.veg_type}`}
-                          title={dish.veg_type}
-                        />
-                        <h3>{dish.name}</h3>
-                      </div>
-
-                      <p className="dish-cuisine">
-                        {restaurantById.get(dish.restaurant_id)?.cuisine ||
-                          'Delicious food'}
-                      </p>
-
-                      <div className="dish-card-bottom">
-                        <strong>{money(dish.price)}</strong>
-                        <button onClick={() => setSelectedDish(dish)}>
-                          View dish
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
+                {filteredDishes.slice(0, 60).map(renderDishCard)}
               </div>
             )}
           </section>
@@ -1004,11 +1392,11 @@ function App() {
           <section className="genie-banner">
             <div className="genie-symbol">✳</div>
             <div>
-              <span className="eyebrow">MEET YOUR FOOD COMPANION</span>
-              <h2>Not sure what to eat?</h2>
+              <span className="eyebrow">DISCOVER SOMETHING GOOD</span>
+              <h2>A little help choosing.</h2>
               <p>
-                Genie recommendations are being prepared. For now, explore
-                dishes using your diet, Jain and budget filters.
+                Browse dishes using your diet, Jain and budget filters to find
+                something that fits your craving.
               </p>
             </div>
           </section>
@@ -1022,9 +1410,10 @@ function App() {
             and budget. Choose a dish to see its restaurant, add it to your
             cart and review the full order cost before confirming.
           </p>
-          <button onClick={() => setActiveTab('home')}>Explore food →</button>
+          <button onClick={() => changeTab('home')}>Explore food →</button>
         </main>
       )}
+      </div>
 
       <footer className="site-footer">
         <div className="brand footer-brand">
@@ -1071,6 +1460,9 @@ function App() {
 
               <div className="detail-tags">
                 <span>{selectedDish.veg_type}</span>
+                {selectedDish.name.toLowerCase().includes('combo') && (
+                  <span>Combo</span>
+                )}
                 {selectedDish.jain_friendly && <span>Jain-friendly</span>}
                 {selectedDish.prep_minutes && (
                   <span>⏱ {selectedDish.prep_minutes} min prep</span>
@@ -1115,6 +1507,112 @@ function App() {
                   : 'Add to cart · ' + money(selectedDish.price)}
               </button>
             </div>
+          </section>
+        </div>
+      )}
+
+      {comboOpen && (
+        <div className="overlay" onClick={() => setComboOpen(false)}>
+          <section
+            className="auth-modal combo-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              onClick={() => setComboOpen(false)}
+            >
+              ×
+            </button>
+
+            <span className="eyebrow">BUILD YOUR COMBO</span>
+            <h2>Make your fast-food combo</h2>
+            <p>
+              Choose a pizza or burger, a side and a drink from the same
+              restaurant.
+            </p>
+
+            <div className="combo-fields">
+              <label>
+                Restaurant
+                <select
+                  value={comboRestaurantId}
+                  onChange={(event) =>
+                    chooseComboRestaurant(event.target.value)
+                  }
+                >
+                  {comboRestaurants.map((restaurant) => (
+                    <option key={restaurant.id} value={restaurant.id}>
+                      {restaurant.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Main
+                <select
+                  value={comboMainId}
+                  onChange={(event) => setComboMainId(event.target.value)}
+                >
+                  <option value="">Choose a pizza or burger</option>
+                  {comboMains.map((dish) => (
+                    <option key={dish.id} value={dish.id}>
+                      {dish.name} · {money(dish.price)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Side
+                <select
+                  value={comboSideId}
+                  onChange={(event) => setComboSideId(event.target.value)}
+                >
+                  <option value="">Choose a side</option>
+                  {comboSides.map((dish) => (
+                    <option key={dish.id} value={dish.id}>
+                      {dish.name} · {money(dish.price)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Drink
+                <select
+                  value={comboDrinkId}
+                  onChange={(event) => setComboDrinkId(event.target.value)}
+                >
+                  <option value="">Choose a drink</option>
+                  {comboDrinks.map((dish) => (
+                    <option key={dish.id} value={dish.id}>
+                      {dish.name} · {money(dish.price)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="combo-summary">
+              <span>{comboMain?.name || 'Main not selected'}</span>
+              <span>{comboSide?.name || 'Side not selected'}</span>
+              <span>{comboDrink?.name || 'Drink not selected'}</span>
+              <strong>{money(comboTotal)}</strong>
+            </div>
+
+            <button
+              className="primary-button full-button"
+              disabled={
+                !comboMain ||
+                !comboSide ||
+                !comboDrink ||
+                restaurantById.get(comboRestaurantId)?.is_open === false
+              }
+              onClick={addComboToCart}
+            >
+              Add custom combo · {money(comboTotal)}
+            </button>
           </section>
         </div>
       )}
