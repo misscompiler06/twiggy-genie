@@ -37,7 +37,7 @@ async function start() {
         }
     });
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
         console.log("----------------------------------");
         console.log("       TWIGGY GENIE SERVER");
         console.log("----------------------------------");
